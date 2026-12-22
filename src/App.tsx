@@ -379,10 +379,15 @@ function App() {
   const useWidePanels = layoutMode === 'wide';
   const filmstripScale = editingPhoto && useWidePanels ? Math.min(1, Math.max(0.5, viewportSize.height / 1200)) : 1;
   const portraitLayout = useUIStore(isPortraitLayout);
-  const compactEditorPanelMinHeight = 220;
+  const photoSheet = editingPhoto && useCompactPanels;
+  const adjustmentSheet = photoSheet && activePanel === Panel.Adjustments;
+  const compactEditorPanelMinHeight = adjustmentSheet ? Math.min(440, Math.round(viewportSize.height * 0.58)) : 220;
   const compactEditorPanelMaxHeight =
     viewportSize.height > 0
-      ? Math.max(compactEditorPanelMinHeight, Math.min(Math.round(viewportSize.height * 0.85), 850))
+      ? Math.max(
+          compactEditorPanelMinHeight,
+          Math.min(Math.round(viewportSize.height * (photoSheet ? 0.6 : 0.85)), 850),
+        )
       : 520;
 
   const getDynamicCompactPanelHeight = () => {
@@ -415,7 +420,9 @@ function App() {
       : Math.max(halfScreenHeight, calculatedBottomHeight);
   };
 
-  const compactEditorPanelDefaultHeight = getDynamicCompactPanelHeight();
+  const compactEditorPanelDefaultHeight = adjustmentSheet
+    ? Math.round(viewportSize.height * 0.52)
+    : getDynamicCompactPanelHeight();
   const compactEditorPanelHeight = Math.max(
     compactEditorPanelMinHeight,
     Math.min(compactEditorPanelHeightOverride ?? compactEditorPanelDefaultHeight, compactEditorPanelMaxHeight),
@@ -1084,8 +1091,10 @@ function App() {
   const effectiveLeftWidth = uiVisibility.leftPanel ? leftPanelWidth : collapsedLeftWidth;
   const inspectorWidth =
     editingPhoto && useWidePanels
-      ? Math.min(rightPanelWidth, Math.max(300, Math.round(viewportSize.width * 0.43)))
-      : rightPanelWidth;
+      ? Math.min(Math.max(368, rightPanelWidth), Math.round(viewportSize.width * 0.48))
+      : editingPhoto
+        ? Math.max(320, rightPanelWidth)
+        : rightPanelWidth;
   const effectiveRightWidth = uiVisibility.rightPanel ? inspectorWidth : collapsedRightWidth;
   const hasLeftPanels = !shouldHideFolderTree && hasMainContent;
   const panelsBesideViewer =

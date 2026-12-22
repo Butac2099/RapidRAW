@@ -582,6 +582,10 @@ const Slider = ({
       e.currentTarget.blur();
       return;
     }
+    if (e.key.startsWith('Arrow')) {
+      e.stopPropagation();
+      return;
+    }
     if (GLOBAL_KEYS.includes(e.key)) {
       e.currentTarget.blur();
     }

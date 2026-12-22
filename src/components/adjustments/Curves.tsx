@@ -634,7 +634,7 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
         nearestIndex = i;
       }
     });
-    if (nearestIndex !== -1 && nearestDistance <= POINT_HIT_RADIUS_PX) {
+    if (nearestIndex !== -1 && nearestDistance <= (e.touches ? 22 : POINT_HIT_RADIUS_PX)) {
       handlePointStart(e, nearestIndex);
       return;
     }
@@ -886,14 +886,16 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
   }
 
   return (
-    <div className="select-none touch-none" ref={containerRef}>
-      <div className="flex items-center justify-between gap-2 mb-2 mt-2">
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-secondary shrink-0">
+    <div className="curve-editor select-none" ref={containerRef}>
+      <div className="curve-toolbar flex flex-wrap items-center justify-between gap-1">
+        <div className="flex items-center rounded-lg bg-surface-secondary">
           <button
             className={`w-8 h-8 rounded-md flex items-center justify-center transition-all ${
               !isParametricMode ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'
             }`}
             onClick={() => handleToggleMode('point')}
+            aria-pressed={!isParametricMode}
+            aria-label={t('adjustments.curves.pointCurve')}
             data-tooltip={t('adjustments.curves.pointCurve')}
             type="button"
           >
@@ -904,6 +906,8 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
               isParametricMode ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'
             }`}
             onClick={() => handleToggleMode('parametric')}
+            aria-pressed={isParametricMode}
+            aria-label={t('adjustments.curves.parametricCurve')}
             data-tooltip={t('adjustments.curves.parametricCurve')}
             type="button"
           >
@@ -911,15 +915,17 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
           </button>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex flex-wrap items-center">
           {(Object.keys(CHANNEL_COLORS) as Array<ActiveChannel>).map((channel) => {
             const selected = activeChannel === channel;
             const channelLabel = t(`adjustments.curves.channels.${channel}`);
             return (
               <button
                 key={channel}
+                aria-pressed={selected}
+                aria-label={channelLabel}
                 className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                  selected ? 'ring-2 ring-offset-2 ring-offset-surface ring-accent' : 'bg-surface-secondary'
+                  selected ? 'ring-2 ring-inset ring-accent' : 'bg-surface-secondary'
                 } ${channel === ActiveChannel.Luma ? 'text-text-primary' : ''}`}
                 onClick={() => setActiveChannel(channel)}
                 type="button"
@@ -938,9 +944,9 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
         </div>
       </div>
 
-      <div className="relative">
+      <div className="curve-plot">
         <div
-          className="w-full aspect-square bg-surface-secondary p-1 rounded-md relative touch-none"
+          className="w-full aspect-square bg-surface-secondary p-3 rounded-md relative touch-none"
           onMouseDown={handleContainerStart}
           onTouchStart={handleContainerStart}
           onDoubleClick={handleDoubleClick}
@@ -1029,11 +1035,11 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="overflow-hidden origin-top"
+            className="curve-parameters overflow-hidden origin-top"
           >
             <div className="pt-4 pb-1 flex flex-col gap-5" onContextMenu={handleContextMenu}>
               <div className="px-1">
-                <div className="relative" ref={splitterContainerRef}>
+                <div className="relative touch-none" ref={splitterContainerRef}>
                   <div className="h-7 rounded-md bg-surface overflow-hidden relative">
                     <div
                       className="absolute inset-0"
@@ -1088,7 +1094,7 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="curve-sliders flex flex-col gap-2">
                 <Slider
                   label={t('adjustments.curves.params.whiteLevel')}
                   markers={getParametricMarkers('whiteLevel')}

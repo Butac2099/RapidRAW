@@ -923,3 +923,113 @@
     height: var(--editor-target);
   }
 }
+
+.adjustment-panel {
+  container: adjustments / size;
+}
+
+.adjustment-panel > :first-child {
+  padding: 6px 10px;
+  gap: 4px;
+}
+
+.adjustment-panel > :first-child > :first-child {
+  flex: 1 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 16px;
+}
+
+.adjustment-panel > :first-child button {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.adjustment-scope {
+  max-height: 35cqh;
+}
+
+.adjustment-sections {
+  container: sections / size;
+  flex: 1 1 0;
+  padding: 8px;
+}
+
+.curve-editor {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.curve-toolbar button {
+  width: 40px;
+  height: 40px;
+}
+
+.curve-plot {
+  width: 100%;
+  justify-self: center;
+  max-width: 420px;
+}
+
+.adjustment-panel .curve-plot {
+  max-width: clamp(112px, 100cqh - 118px, 420px);
+}
+
+@container sections (width < 292px) {
+  .curve-toolbar {
+    justify-content: center;
+  }
+  .adjustment-panel .curve-plot {
+    max-width: clamp(132px, 100cqh - 162px, 420px);
+  }
+}
+
+@container sections (width >= 500px) {
+  .curve-editor {
+    grid-template-columns: minmax(164px, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+  .curve-toolbar {
+    align-self: center;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+  }
+  .adjustment-panel .curve-plot {
+    max-width: clamp(132px, 100cqh - 72px, 420px);
+  }
+  .curve-parameters {
+    grid-column: 1 / -1;
+  }
+  .curve-parameters .curve-sliders {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+}
+
+@container adjustments (height < 540px) {
+  .adjustment-sections {
+    container-type: inline-size;
+    flex: none;
+    overflow: visible;
+  }
+}
+
+@container adjustments (height < 280px) and (min-width: 280px) {
+  .curve-editor {
+    grid-template-columns: 80px minmax(0, 1fr);
+    align-items: center;
+  }
+  .curve-toolbar {
+    justify-content: center;
+  }
+  .adjustment-panel .curve-plot {
+    max-width: clamp(112px, 100cqh - 72px, 200px);
+  }
+  .curve-parameters {
+    grid-column: 1 / -1;
+  }
+}
