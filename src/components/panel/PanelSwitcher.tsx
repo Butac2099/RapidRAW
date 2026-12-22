@@ -136,7 +136,7 @@ export const PanelTabButton = memo(function PanelTabButton({
   return (
     <button
       aria-label={t(PANEL_TITLES[panel])}
-      aria-pressed={isActive}
+      aria-current={isActive}
       data-layout-tab
       data-tab-id={dragId}
       ref={setNodeRef}
