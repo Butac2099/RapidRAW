@@ -30,7 +30,7 @@ let parametricClipboard: any = null;
 interface CurveGraphProps {
   adjustments: Adjustments | any;
   isForMask?: boolean;
-  setAdjustments(updater: (prev: any) => any): void;
+  setAdjustments(updater: (prev: any) => any, label?: string): void;
   theme: string;
   onDragStateChange?: (isDragging: boolean) => void;
 }
@@ -336,6 +336,15 @@ function convertParametricToPoints(settings: ParametricCurveSettings): Array<Coo
 const POINT_HIT_RADIUS_PX = 12;
 const MIN_POINT_GAP_X = 1;
 
+type CurveTap = {
+  index: number;
+  point: Coord;
+  x: number;
+  y: number;
+  time: number;
+  kind: string;
+};
+
 function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: CurveGraphProps) {
   const { t } = useTranslation();
   const { showContextMenu } = useContextMenu();
@@ -359,6 +368,9 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
   const parametricCurvesRef = useRef(parametricCurves);
 
   const lastPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const pointerId = useRef<number | null>(null);
+  const pendingTap = useRef<CurveTap | null>(null);
+  const previousTap = useRef<CurveTap | null>(null);
   const accumulatedPointRef = useRef<Coord>({ x: 0, y: 0 });
   const accumulatedSplitRef = useRef<number>(0);
 
@@ -449,11 +461,31 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
   }, [draggingPointIndex, draggingSplitKey, onDragStateChange]);
 
   useEffect(() => {
-    const handleMove = (e: any) => {
-      if (e.touches && e.touches.length === 0) return;
+    const clearTaps = () => {
+      pendingTap.current = null;
+      previousTap.current = null;
+    };
+    clearTaps();
+    window.addEventListener('scroll', clearTaps, true);
+    window.addEventListener('resize', clearTaps);
+    window.addEventListener('blur', clearTaps);
+    return () => {
+      window.removeEventListener('scroll', clearTaps, true);
+      window.removeEventListener('resize', clearTaps);
+      window.removeEventListener('blur', clearTaps);
+    };
+  }, [activeChannel, curveMode, adjustments.curves?.[activeChannel]]);
 
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  useEffect(() => {
+    const handleMove = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId.current) return;
+      const { clientX, clientY } = e;
+      const tap = pendingTap.current;
+      if (tap) {
+        if (Math.hypot(clientX - tap.x, clientY - tap.y) < (tap.kind === 'touch' ? 6 : 2)) return;
+        pendingTap.current = null;
+        previousTap.current = null;
+      }
       const isFineAdjust = hasFineAdjustmentModifier(e);
       const multiplier = isFineAdjust ? FINE_ADJUSTMENT_MULTIPLIER : 1;
 
@@ -541,7 +573,32 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
       }
     };
 
-    const handleUp = () => {
+    const handleUp = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId.current) return;
+      pointerId.current = null;
+      const tap = pendingTap.current;
+      const last = previousTap.current;
+      pendingTap.current = null;
+      previousTap.current = null;
+      if (
+        tap &&
+        e.type === 'pointerup' &&
+        e.timeStamp - tap.time < 350 &&
+        Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10
+      ) {
+        if (
+          last &&
+          last.kind === tap.kind &&
+          last.index === tap.index &&
+          last.point === tap.point &&
+          tap.time - last.time < 350 &&
+          Math.hypot(tap.x - last.x, tap.y - last.y) <= 18
+        ) {
+          removePoint(tap.index);
+        } else {
+          previousTap.current = tap;
+        }
+      }
       setDraggingPointIndex(null);
       setDraggingSplitKey(null);
       draggingIndexRef.current = null;
@@ -552,19 +609,16 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
     };
 
     if (draggingPointIndex !== null || draggingSplitKey !== null) {
-      window.addEventListener('mousemove', handleMove, { passive: false });
-      window.addEventListener('mouseup', handleUp);
-      window.addEventListener('touchmove', handleMove, { passive: false });
-      window.addEventListener('touchend', handleUp);
-      window.addEventListener('touchcancel', handleUp);
+      window.addEventListener('pointermove', handleMove, { passive: false });
+      window.addEventListener('pointerup', handleUp);
+      window.addEventListener('pointercancel', handleUp);
+      window.addEventListener('lostpointercapture', handleUp);
     }
-
     return () => {
-      window.removeEventListener('mousemove', handleMove);
-      window.removeEventListener('mouseup', handleUp);
-      window.removeEventListener('touchmove', handleMove);
-      window.removeEventListener('touchend', handleUp);
-      window.removeEventListener('touchcancel', handleUp);
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      window.removeEventListener('lostpointercapture', handleUp);
     };
   }, [draggingPointIndex, draggingSplitKey, isParametricMode]);
 
@@ -581,46 +635,27 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
 
   const color = CHANNEL_COLORS[activeChannel];
 
-  const handlePointStart = (e: any, index: number) => {
-    if (isParametricMode || e.button === 2) return;
-    if (!e.touches) e.preventDefault();
-    e.stopPropagation();
-
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
-    lastPointerRef.current = { x: clientX, y: clientY };
-    accumulatedPointRef.current = { ...activePoints[index] };
-
-    onDragStateChange?.(true);
-    setLocalPoints(activePoints);
-    localPointsRef.current = activePoints;
-    setDraggingPointIndex(index);
-    draggingIndexRef.current = index;
-  };
-
-  const handlePointContextMenu = (e: React.MouseEvent, index: number) => {
-    if (isParametricMode) return;
-    if (index > 0 && index < activePoints.length - 1) {
-      e.preventDefault();
-      e.stopPropagation();
-      const newPoints = activePoints.filter((_, i) => i !== index);
-      setLocalPoints(newPoints);
-      localPointsRef.current = newPoints;
-      setAdjustments((prev: any) => ({
+  const removePoint = (index: number) => {
+    if (isParametricMode || index <= 0 || index >= activePoints.length - 1) return;
+    setAdjustments(
+      (prev: any) => ({
         ...prev,
-        curves: { ...prev.curves, [activeChannel]: newPoints },
-      }));
-    }
+        curves: { ...prev.curves, [activeChannel]: activePoints.filter((_, i) => i !== index) },
+      }),
+      t('editor.adjustments.sections.curves'),
+    );
   };
 
-  const handleContainerStart = (e: any) => {
-    if (isParametricMode || (!e.touches && e.button !== 0) || e.target.tagName === 'circle') return;
-
+  const handleContainerStart = (e: React.PointerEvent<HTMLDivElement>) => {
     const svg = svgRef.current;
-    if (!svg) return;
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    if (isParametricMode || !svg) return;
+    if (!e.isPrimary || e.button !== 0 || pointerId.current !== null) {
+      previousTap.current = pendingTap.current = null;
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const { clientX, clientY } = e;
     const rect = svg.getBoundingClientRect();
 
     let nearestIndex = -1;
@@ -634,16 +669,35 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
         nearestIndex = i;
       }
     });
-    if (nearestIndex !== -1 && nearestDistance <= (e.touches ? 22 : POINT_HIT_RADIUS_PX)) {
-      handlePointStart(e, nearestIndex);
+    if (nearestIndex !== -1 && nearestDistance <= (e.pointerType === 'touch' ? 22 : POINT_HIT_RADIUS_PX)) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pointerId.current = e.pointerId;
+      pendingTap.current = {
+        index: nearestIndex,
+        point: activePoints[nearestIndex],
+        x: clientX,
+        y: clientY,
+        time: e.timeStamp,
+        kind: e.pointerType,
+      };
+      lastPointerRef.current = { x: clientX, y: clientY };
+      accumulatedPointRef.current = { ...activePoints[nearestIndex] };
+      onDragStateChange?.(true);
+      setLocalPoints(activePoints);
+      localPointsRef.current = activePoints;
+      setDraggingPointIndex(nearestIndex);
+      draggingIndexRef.current = nearestIndex;
       return;
     }
 
+    previousTap.current = null;
     const x = Math.max(0, Math.min(255, ((clientX - rect.left) / rect.width) * 255));
     const y = Math.max(0, Math.min(255, 255 - ((clientY - rect.top) / rect.height) * 255));
 
     if (activePoints.some((p: Coord) => Math.abs(p.x - x) < MIN_POINT_GAP_X)) return;
 
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointerId.current = e.pointerId;
     onDragStateChange?.(true);
 
     const newPoints = [...activePoints, { x, y }].sort((a: Coord, b: Coord) => a.x - b.x);
@@ -662,7 +716,12 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
     draggingIndexRef.current = newPointIndex;
   };
 
-  const handleDoubleClick = () => {
+  const channel = t(`adjustments.curves.channels.${activeChannel}`);
+  const resetLabel = isParametricMode
+    ? t('adjustments.curves.resetParametric', { channel })
+    : t('adjustments.curves.resetPoint', { channel });
+  const resetChannel = () => {
+    previousTap.current = pendingTap.current = null;
     if (isParametricMode) {
       const defaultSettings = { ...DEFAULT_PARAMETRIC_CURVE_SETTINGS };
       setAdjustments((prev: any) => {
@@ -672,17 +731,20 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
           parametricCurve: { ...pC, [activeChannel]: defaultSettings },
           curves: { ...prev.curves, [activeChannel]: buildParametricPoints(defaultSettings) },
         };
-      });
+      }, resetLabel);
     } else {
       const defaultPoints = [
         { x: 0, y: 0 },
         { x: 255, y: 255 },
       ];
       setLocalPoints(defaultPoints);
-      setAdjustments((prev: any) => ({
-        ...prev,
-        curves: { ...prev.curves, [activeChannel]: defaultPoints },
-      }));
+      setAdjustments(
+        (prev: any) => ({
+          ...prev,
+          curves: { ...prev.curves, [activeChannel]: defaultPoints },
+        }),
+        resetLabel,
+      );
     }
   };
 
@@ -705,20 +767,6 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
             ...prev,
             parametricCurve: { ...pC, [activeChannel]: { ...parametricClipboard } },
             curves: { ...prev.curves, [activeChannel]: buildParametricPoints(parametricClipboard) },
-          };
-        });
-      };
-
-      const handleResetParametric = () => {
-        setAdjustments((prev: any) => {
-          const pC = prev.parametricCurve || DEFAULT_PARAMETRIC_CURVE;
-          return {
-            ...prev,
-            parametricCurve: { ...pC, [activeChannel]: { ...DEFAULT_PARAMETRIC_CURVE_SETTINGS } },
-            curves: {
-              ...prev.curves,
-              [activeChannel]: buildParametricPoints(DEFAULT_PARAMETRIC_CURVE_SETTINGS),
-            },
           };
         });
       };
@@ -765,7 +813,7 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
         {
           label: t('adjustments.curves.resetParametric', { channel: channelLabel }),
           icon: RotateCcw,
-          onClick: handleResetParametric,
+          onClick: resetChannel,
         },
       ];
 
@@ -799,16 +847,6 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
       setLocalPoints(newPoints);
       localPointsRef.current = newPoints;
       setAdjustments((prev: any) => ({ ...prev, curves: { ...prev.curves, [activeChannel]: newPoints } }));
-    };
-
-    const handleReset = () => {
-      const defaultPoints = [
-        { x: 0, y: 0 },
-        { x: 255, y: 255 },
-      ];
-      setLocalPoints(defaultPoints);
-      localPointsRef.current = defaultPoints;
-      setAdjustments((prev: any) => ({ ...prev, curves: { ...prev.curves, [activeChannel]: defaultPoints } }));
     };
 
     const handleResetAllPoint = () => {
@@ -853,7 +891,7 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
       {
         label: t('adjustments.curves.resetPoint', { channel: channelLabel }),
         icon: RotateCcw,
-        onClick: handleReset,
+        onClick: resetChannel,
       },
     ];
 
@@ -942,14 +980,21 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
             );
           })}
         </div>
+        <button
+          type="button"
+          onClick={resetChannel}
+          aria-label={resetLabel}
+          data-tooltip={resetLabel}
+          className="flex items-center justify-center rounded-md text-text-secondary hover:text-text-primary hover:bg-surface-secondary"
+        >
+          <RotateCcw size={17} />
+        </button>
       </div>
 
       <div className="curve-plot">
         <div
           className="w-full aspect-square bg-surface-secondary p-3 rounded-md relative touch-none"
-          onMouseDown={handleContainerStart}
-          onTouchStart={handleContainerStart}
-          onDoubleClick={handleDoubleClick}
+          onPointerDown={handleContainerStart}
           onContextMenu={handleContextMenu}
         >
           <svg ref={svgRef} viewBox="0 0 255 255" className="w-full h-full overflow-visible">
@@ -1016,9 +1061,13 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
                   cy={255 - p.y}
                   fill={color}
                   key={i}
-                  onMouseDown={(e: any) => handlePointStart(e, i)}
-                  onTouchStart={(e: any) => handlePointStart(e, i)}
-                  onContextMenu={(e: React.MouseEvent) => handlePointContextMenu(e, i)}
+                  onContextMenu={(e) => {
+                    if (i === 0 || i === activePoints.length - 1) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType !== 'mouse') return;
+                    removePoint(i);
+                  }}
                   r="6"
                   stroke="#1e1e1e"
                   strokeWidth="2"
@@ -1061,18 +1110,13 @@ function CurveGraph({ adjustments, setAdjustments, theme, onDragStateChange }: C
                         <button
                           key={key}
                           className="absolute top-0 bottom-0 w-3 -translate-x-1/2 cursor-ew-resize group"
-                          onMouseDown={(e) => {
+                          onPointerDown={(e) => {
+                            if (!e.isPrimary || e.button !== 0 || pointerId.current !== null) return;
+                            pointerId.current = e.pointerId;
+                            e.currentTarget.setPointerCapture(e.pointerId);
                             e.preventDefault();
                             e.stopPropagation();
                             lastPointerRef.current = { x: e.clientX, y: e.clientY };
-                            accumulatedSplitRef.current = value;
-                            localParametricSettingsRef.current = { ...activeParametricSettings };
-                            setDraggingSplitKey(key);
-                          }}
-                          onTouchStart={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            lastPointerRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
                             accumulatedSplitRef.current = value;
                             localParametricSettingsRef.current = { ...activeParametricSettings };
                             setDraggingSplitKey(key);

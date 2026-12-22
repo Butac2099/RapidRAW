@@ -1042,6 +1042,11 @@
     "toasts": {
       "embeddedPreview": "RapidRAW konnte diese RAW-Datei nicht dekodieren, daher siehst und bearbeitest du die eingebettete JPEG-Vorschau der Kamera. Rechne mit geringerer Qualität und weniger Bearbeitungsspielraum als bei einem echten RAW."
     },
+    "touch": {
+      "crop": "Zuschnitt",
+      "tone": "Anpassungen",
+      "tools": "Werkzeuge"
+    },
     "toolbar": {
       "history": "Verlauf",
       "switchToVariant": "Zu {{label}} wechseln",

@@ -1042,6 +1042,11 @@
     "toasts": {
       "embeddedPreview": "RapidRAW 無法解碼此 RAW 檔案，因此您看到和編輯的是相機內嵌的 JPEG 預覽。畫質會低於真正的 RAW，可調整的空間也更小。"
     },
+    "touch": {
+      "crop": "裁切",
+      "tone": "調整",
+      "tools": "工具"
+    },
     "toolbar": {
       "history": "歷史記錄",
       "switchToVariant": "切換到 {{label}}",

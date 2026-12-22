@@ -1,3 +1,4 @@
+import { TouchWorkspace } from './TouchWorkspace';
 import { type RefObject, type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import clsx from 'clsx';
@@ -31,6 +32,7 @@ import { Orientation, Panel } from '../../types/ui';
 import { ThumbnailAspectRatio } from '../../types/settings';
 
 interface EditorViewProps {
+  touchPhoto: boolean;
   transformWrapperRef: RefObject<any>;
   wgpuBackgroundRef: RefObject<HTMLDivElement | null>;
   isResizing: boolean;
@@ -119,6 +121,7 @@ export default function EditorView({
   isResizing,
   layoutMode,
   filmstripScale,
+  touchPhoto,
   isAndroid,
   compactEditorPanelHeight,
   compactEditorPanelCollapsedHeight,
@@ -243,6 +246,7 @@ export default function EditorView({
 
   const editorNode = (
     <Editor
+      touchPhoto={touchPhoto}
       onBackToLibrary={handleBackToLibrary}
       onContextMenu={handleEditorContextMenu}
       onImageSelect={handleImageClick}
@@ -342,6 +346,7 @@ export default function EditorView({
       />
     ) : null;
 
+  if (touchPhoto) return <TouchWorkspace renderPanel={renderAppPanel}>{editorNode}</TouchWorkspace>;
   return (
     <div
       ref={gridRef}

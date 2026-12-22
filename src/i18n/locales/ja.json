@@ -1042,6 +1042,11 @@
     "toasts": {
       "embeddedPreview": "RapidRAW はこの RAW ファイルをデコードできなかったため、カメラに埋め込まれた JPEG プレビューを表示・編集しています。本来の RAW より画質が低く、編集の余裕も少なくなります。"
     },
+    "touch": {
+      "crop": "切り抜き",
+      "tone": "補正",
+      "tools": "ツール"
+    },
     "toolbar": {
       "history": "履歴",
       "switchToVariant": "{{label}} に切り替え",

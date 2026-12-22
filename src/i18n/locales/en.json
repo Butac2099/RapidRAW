@@ -1042,6 +1042,11 @@
     "toasts": {
       "embeddedPreview": "RapidRAW couldn't decode this RAW file, so you're seeing and editing the camera's embedded JPEG preview. Expect lower quality and less editing headroom than a real RAW."
     },
+    "touch": {
+      "crop": "Crop",
+      "tone": "Tune",
+      "tools": "Tools"
+    },
     "toolbar": {
       "history": "History",
       "switchToVariant": "Switch to {{label}}",

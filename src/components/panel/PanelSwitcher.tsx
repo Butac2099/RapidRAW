@@ -55,7 +55,7 @@ export const PANEL_ICONS: Record<Panel, LucideIcon> = {
   [Panel.Mixer]: SlidersVertical,
 };
 
-const PANEL_TITLES: Record<Panel, ParseKeys> = {
+export const PANEL_TITLES: Record<Panel, ParseKeys> = {
   [Panel.Metadata]: 'editor.metadata.title',
   [Panel.Adjustments]: 'editor.adjustments.title',
   [Panel.Crop]: 'editor.crop.title',

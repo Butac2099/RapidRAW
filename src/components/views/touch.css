@@ -1,0 +1,223 @@
+.touch-studio {
+  --color-accent: #81e1c0;
+  --color-bg-secondary: #151719;
+  --color-surface: #202427;
+  --color-surface-secondary: #2b3033;
+  --color-text-primary: #f2f5f4;
+  --color-text-secondary: #b8c3c1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  color: var(--color-text-primary);
+}
+.touch-stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+.touch-nav,
+.touch-tuning,
+.touch-inspector,
+.touch-drawer,
+.touch-head {
+  background: #191c1e;
+  color: #e4eaea;
+  position: relative;
+  z-index: 12;
+}
+.touch-head,
+.touch-actions,
+.touch-nav > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.touch-nav > div,
+.touch-actions {
+  border-top: 1px solid #313638;
+}
+.touch-nav > div:last-child {
+  background: #202426;
+}
+.touch-studio :is(.touch-head, .touch-nav, .touch-actions, .touch-grid) > button,
+.touch-nav > div > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 44px;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 14px;
+  padding: 4px;
+  cursor: pointer;
+  transition:
+    color 0.13s,
+    background-color 0.13s;
+}
+.touch-head button:first-child {
+  margin-right: auto;
+}
+.touch-head svg {
+  width: 20px;
+}
+.touch-head button:disabled {
+  opacity: 0.32;
+}
+.touch-nav > div > button {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+}
+.touch-nav span,
+.touch-grid span,
+.touch-actions span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.touch-actions > button:last-child,
+.touch-head button:last-child,
+.touch-nav > div:last-child button:nth-child(2),
+.touch-head [aria-pressed='true'],
+.touch-studio button:active,
+.tone-readout [aria-current='true'] {
+  color: #81e1c0;
+}
+.touch-studio button:focus-visible {
+  outline: 2px solid #81e1c0;
+  outline-offset: -3px;
+}
+.touch-inspector {
+  display: flex;
+  flex-direction: column;
+  height: min(56dvh, 590px);
+  min-height: 0;
+}
+.touch-content {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  position: relative;
+}
+.touch-drawer {
+  position: fixed;
+  inset: auto 0 0;
+  margin: auto;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 78dvh;
+  overscroll-behavior: contain;
+}
+.touch-drawer::backdrop {
+  background: #03060788;
+}
+.touch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 12px;
+  gap: 4px;
+}
+.touch-studio .touch-drawer .touch-grid button {
+  min-height: 68px;
+}
+.touch-grid svg {
+  color: #9bdfc8;
+}
+.touch-drawer[open] {
+  animation: drawer-enter 0.22s cubic-bezier(0.18, 0.85, 0.22, 1);
+}
+@keyframes drawer-enter {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+.tone-readout {
+  position: absolute;
+  z-index: 45;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #121617ec;
+  color: #c4cecb;
+  padding: 8px 16px;
+  border-radius: 6px;
+  pointer-events: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tone-readout b {
+  margin-left: 12px;
+}
+.tone-list {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  line-height: min(36px, 11vh);
+  min-width: 170px;
+}
+@media (max-width: 420px) {
+  .touch-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .touch-nav > div > button {
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+}
+@media (orientation: landscape) {
+  .touch-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .touch-studio {
+    flex-direction: row;
+  }
+  .touch-nav {
+    display: flex;
+    width: 96px;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: auto;
+    border-left: 1px solid #303637;
+  }
+  .touch-nav > div {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .touch-nav > div > button {
+    min-height: clamp(44px, 11vh, 66px);
+  }
+  .touch-inspector {
+    height: 100%;
+    width: min(46vw, 368px);
+  }
+  .touch-drawer {
+    inset: 0 0 0 auto;
+    width: min(400px, 70vw);
+    max-height: 100%;
+    height: 100%;
+  }
+  .touch-tuning .touch-actions {
+    height: 100%;
+    width: 82px;
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .touch-drawer[open] {
+    animation: none;
+  }
+  .touch-studio button {
+    transition: none;
+  }
+}

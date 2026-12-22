@@ -1042,6 +1042,11 @@
     "toasts": {
       "embeddedPreview": "RapidRAW bu RAW dosyasını çözemedi; bu nedenle kameranın gömülü JPEG önizlemesini görüntülüyor ve düzenliyorsunuz. Gerçek bir RAW dosyasına göre daha düşük kalite ve daha az düzenleme payı bekleyin."
     },
+    "touch": {
+      "crop": "Kırp",
+      "tone": "Ayarlar",
+      "tools": "Araçlar"
+    },
     "toolbar": {
       "history": "Geçmiş",
       "switchToVariant": "{{label}} görünümüne geç",

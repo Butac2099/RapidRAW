@@ -374,7 +374,17 @@ function App() {
       ? 'compact'
       : 'full';
 
-  const layoutMode = editingPhoto ? photoEditorLayout(viewportSize.width, viewportSize.height) : defaultLayout;
+  const touchPhoto =
+    editingPhoto &&
+    isAndroid &&
+    window.matchMedia('(pointer: coarse)').matches &&
+    Math.min(viewportSize.width, viewportSize.height) <= 800 &&
+    Math.max(viewportSize.width, viewportSize.height) <= 1120;
+  const layoutMode = touchPhoto
+    ? 'compact'
+    : editingPhoto
+      ? photoEditorLayout(viewportSize.width, viewportSize.height)
+      : defaultLayout;
   const useCompactPanels = layoutMode === 'compact';
   const useWidePanels = layoutMode === 'wide';
   const filmstripScale = editingPhoto && useWidePanels ? Math.min(1, Math.max(0.5, viewportSize.height / 1200)) : 1;
@@ -865,7 +875,7 @@ function App() {
               onSettingsChange={handleSettingsChange}
               rootPaths={rootPaths}
               isVisible={true}
-              onClose={() => setUI({ isLibraryExportPanelVisible: false })}
+              onClose={touchPhoto ? undefined : () => setUI({ isLibraryExportPanelVisible: false })}
             />
           );
         case Panel.Adjustments:
@@ -938,6 +948,7 @@ function App() {
       }
     },
     [
+      touchPhoto,
       isResizing,
       handleFolderTreeContextMenu,
       handleAlbumTreeContextMenu,
@@ -1202,6 +1213,7 @@ function App() {
                 >
                   {selectedImage && (
                     <EditorView
+                      touchPhoto={touchPhoto}
                       transformWrapperRef={transformWrapperRef}
                       wgpuBackgroundRef={wgpuBackgroundRef}
                       isResizing={isResizing}
