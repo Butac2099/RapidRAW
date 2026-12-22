@@ -1,3 +1,4 @@
+import { useTouchSection } from '../../views/TouchWorkspace';
 import React, { useCallback, useMemo, useLayoutEffect, useRef } from 'react';
 import { RotateCcw, PencilSparkles, ChartArea, LayoutList } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -249,6 +250,40 @@ export default function Controls() {
     showContextMenu(event.clientX, event.clientY, options);
   };
 
+  const touch = useTouchSection();
+  const renderSection = (name: string) =>
+    selectedImage && (
+      <AdjustmentSectionContent
+        sectionName={name}
+        mapperOnly={touch === 'basic'}
+        activeTools={activeTools}
+        onToggleTool={handleToggleVisibility}
+        setAdjustments={setAdjustments}
+        theme={theme}
+        handleLutSelect={handleLutSelect}
+        appSettings={appSettings}
+        asShotWhiteBalance={selectedImage.asShotWhiteBalance}
+        hasCameraMatch={selectedImage.hasCameraMatch}
+        isWbPickerActive={isWbPickerActive}
+        toggleWbPicker={toggleWbPicker}
+        onDragStateChange={onDragStateChange}
+      />
+    );
+  if (touch && touch !== 'basic') {
+    const section =
+      touch === 'whiteBalance'
+        ? 'color'
+        : touch === 'negativeConversion'
+          ? 'details'
+          : touch === 'grain'
+            ? 'effects'
+            : touch;
+    return (
+      <div className="touch-section">
+        <div className="adjustment-sections">{renderSection(section)}</div>
+      </div>
+    );
+  }
   return (
     <div className="adjustment-panel flex flex-col h-full min-h-0 min-w-0 overflow-y-auto custom-scrollbar">
       <PanelHeader title={t('editor.adjustments.title')}>
@@ -304,7 +339,9 @@ export default function Controls() {
       </AnimatePresence>
 
       <div className="adjustment-sections min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-2">
-        {selectedImage ? (
+        {touch === 'basic' ? (
+          renderSection(touch)
+        ) : selectedImage ? (
           visibleSections.map((sectionName: string) => {
             const title = t(`editor.adjustments.sections.${sectionName}` as ParseKeys);
 
@@ -322,20 +359,7 @@ export default function Controls() {
                   onToggleVisibility={() => handleToggleVisibility(sectionName)}
                   title={title}
                 >
-                  <AdjustmentSectionContent
-                    sectionName={sectionName}
-                    activeTools={activeTools}
-                    onToggleTool={handleToggleVisibility}
-                    setAdjustments={setAdjustments}
-                    theme={theme}
-                    handleLutSelect={handleLutSelect}
-                    appSettings={appSettings}
-                    asShotWhiteBalance={selectedImage.asShotWhiteBalance}
-                    hasCameraMatch={selectedImage.hasCameraMatch}
-                    isWbPickerActive={isWbPickerActive}
-                    toggleWbPicker={toggleWbPicker}
-                    onDragStateChange={onDragStateChange}
-                  />
+                  {renderSection(sectionName)}
                 </CollapsibleSection>
               </div>
             );

@@ -1043,7 +1043,12 @@
       "embeddedPreview": "RapidRAW konnte diese RAW-Datei nicht dekodieren, daher siehst und bearbeitest du die eingebettete JPEG-Vorschau der Kamera. Rechne mit geringerer Qualität und weniger Bearbeitungsspielraum als bei einem echten RAW."
     },
     "touch": {
+      "all": "Alle",
+      "correct": "Korrigieren",
       "crop": "Zuschnitt",
+      "enhance": "Optimieren",
+      "search": "Suchen",
+      "style": "Stil",
       "tone": "Anpassungen",
       "tools": "Werkzeuge"
     },

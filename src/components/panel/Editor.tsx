@@ -2812,6 +2812,7 @@ export default function Editor({
         )}
       </div>
 
+      {tone.overlay}
       <div
         ref={viewportRef}
         className={clsx(
@@ -2861,7 +2862,6 @@ export default function Editor({
             if (!tone.enabled || !tone.consumed.current) handleClick(e);
           }}
         >
-          {tone.overlay}
           {showSpinner && (
             <div
               className={clsx(

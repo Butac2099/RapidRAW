@@ -1141,7 +1141,12 @@
       "embeddedPreview": "RapidRAW nepavyko iškoduoti šio RAW failo, todėl matote ir redaguojate įterptą fotoaparato JPEG peržiūrą. Tikėkitės prastesnės kokybės ir mažesnės redagavimo atsargos nei tikro RAW."
     },
     "touch": {
+      "all": "Visi",
+      "correct": "Taisyti",
       "crop": "Apkirpti",
+      "enhance": "Pagerinti",
+      "search": "Paieška",
+      "style": "Stilius",
       "tone": "Koregavimai",
       "tools": "Įrankiai"
     },

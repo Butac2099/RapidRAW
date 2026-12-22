@@ -107,18 +107,10 @@
   position: relative;
 }
 .touch-drawer {
-  position: fixed;
-  inset: auto 0 0;
-  margin: auto;
-  border: 0;
-  padding: 0;
-  width: 100%;
-  max-width: 100%;
-  max-height: 78dvh;
-  overscroll-behavior: contain;
-}
-.touch-drawer::backdrop {
-  background: #03060788;
+  height: 48dvh;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .touch-grid {
   display: grid;
@@ -132,7 +124,7 @@
 .touch-grid svg {
   color: #9bdfc8;
 }
-.touch-drawer[open] {
+.touch-drawer {
   animation: drawer-enter 0.22s cubic-bezier(0.18, 0.85, 0.22, 1);
 }
 @keyframes drawer-enter {
@@ -140,30 +132,6 @@
     transform: translateY(24px);
     opacity: 0;
   }
-}
-.tone-readout {
-  position: absolute;
-  z-index: 45;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #121617ec;
-  color: #c4cecb;
-  padding: 8px 16px;
-  border-radius: 6px;
-  pointer-events: none;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.tone-readout b {
-  margin-left: 12px;
-}
-.tone-list {
-  top: 50%;
-  transform: translate(-50%, -50%);
-  line-height: min(36px, 11vh);
-  min-width: 170px;
 }
 @media (max-width: 420px) {
   .touch-grid {
@@ -202,22 +170,263 @@
     width: min(46vw, 368px);
   }
   .touch-drawer {
-    inset: 0 0 0 auto;
-    width: min(400px, 70vw);
-    max-height: 100%;
+    width: min(44vw, 400px);
     height: 100%;
   }
-  .touch-tuning .touch-actions {
-    height: 100%;
-    width: 82px;
+  .touch-studio:has(.touch-tuning) {
     flex-direction: column;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .touch-drawer[open] {
+  .touch-drawer {
     animation: none;
   }
   .touch-studio button {
     transition: none;
   }
+}
+.touch-actions strong {
+  font-weight: 500;
+  font-size: 14px;
+}
+.touch-section {
+  container: adjustments / size;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.touch-section .adjustment-sections {
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+  container: sections / size;
+  padding: 10px;
+}
+.touch-studio .touch-inspector {
+  height: clamp(248px, 43dvh, 480px);
+}
+.touch-studio .touch-inspector[data-tool='export']:has(.touch-export[aria-expanded='false']) {
+  height: auto;
+}
+.touch-studio .touch-inspector[data-tool='export']:has(.touch-export[aria-expanded='false']) .touch-content {
+  flex: auto;
+}
+.touch-section .curve-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #191c1e;
+}
+.touch-section .curve-plot {
+  max-width: clamp(112px, 100cqh - 56px, 400px);
+}
+@container sections (width>=500px) {
+  .touch-section .curve-plot {
+    max-width: min(100cqh - 24px, 400px);
+  }
+}
+@container sections (width<290px) {
+  .touch-section .curve-plot {
+    max-width: clamp(100px, 100cqh - 96px, 360px);
+  }
+}
+.touch-grid {
+  overflow: auto;
+  align-content: start;
+}
+.catalog-search,
+.catalog-tabs,
+.applied-tools button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.catalog-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  background: #262b2d;
+  border-radius: 6px;
+  font-size: 16px;
+}
+.catalog-search button,
+.catalog-tabs button,
+.touch-export,
+.applied-tools button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.catalog-tabs {
+  overflow-x: auto;
+  flex-shrink: 0;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.catalog-tabs [aria-pressed='true'] {
+  color: #81e1c0;
+  border-bottom: 2px solid;
+}
+.touch-export,
+.applied-tools button {
+  color: #81e1c0;
+  width: 100%;
+  flex-shrink: 0;
+  border-bottom: 1px solid #33393b;
+}
+.tone-menu {
+  position: absolute;
+  inset: 60px 0 0;
+  background: #070a0c9c;
+  z-index: 8;
+  overflow: hidden;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.tone-menu > div {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(94%, 400px);
+  translate: -50% 0;
+  background: #13191bed;
+  border-radius: 6px;
+}
+.tone-menu button {
+  height: 40px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  color: #e3e8e9;
+}
+.tone-menu [aria-current='true'] {
+  background: #81e1c0;
+  color: #0b2822;
+}
+.tone-scale {
+  text-align: center;
+  position: relative;
+  padding: 0 24px 8px;
+}
+.tone-scale button {
+  min-height: 44px;
+  font-size: 15px;
+}
+.tone-ruler {
+  position: relative;
+  height: 62px;
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  background:
+    repeating-linear-gradient(90deg, #afb6b8 0 1px, transparent 1px 10%) left 25px/100% 16px no-repeat,
+    repeating-linear-gradient(90deg, #697175 0 1px, transparent 1px 2%) left 33px/100% 8px no-repeat;
+}
+.tone-ruler:focus-visible {
+  outline: 2px solid #81e1c0;
+}
+.tone-ruler span,
+.tone-ruler i,
+.tone-ruler b,
+.tone-ruler small {
+  position: absolute;
+  pointer-events: none;
+}
+.tone-ruler span {
+  top: 25px;
+  height: 16px;
+  background: #81e1c088;
+}
+.tone-ruler i {
+  top: 21px;
+  height: 23px;
+  width: 2px;
+  background: #81e1c0;
+}
+.tone-ruler b,
+.tone-ruler small {
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.tone-ruler b {
+  top: 0;
+  color: #81e1c0;
+  font-size: 14px;
+}
+.tone-ruler small {
+  top: 42px;
+  left: 50%;
+}
+@media (orientation: landscape) {
+  .touch-studio .touch-inspector,
+  .touch-studio .touch-inspector[data-tool='export'] {
+    height: 100%;
+    width: min(42vw, 380px);
+  }
+  .touch-studio .touch-tuning {
+    display: flex;
+    align-items: center;
+  }
+  .touch-tuning > div:last-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .touch-tuning .touch-actions {
+    display: contents;
+  }
+  .touch-tuning strong {
+    display: none;
+  }
+  .touch-tuning .touch-actions button:last-child {
+    order: 1;
+  }
+  .touch-studio .touch-inspector[data-tool='export']:has(.touch-export[aria-expanded='false']) {
+    height: 100%;
+  }
+}
+@media (max-height: 500px) {
+  .tone-scale {
+    padding-bottom: 0;
+  }
+  .tone-scale button {
+    min-height: 34px;
+  }
+
+  .tone-menu {
+    inset: 0;
+  }
+}
+
+@container sections (min-width:420px) and (max-width:499px) {
+  .touch-section .curve-editor {
+    grid-template-columns: 164px 1fr;
+    align-items: center;
+  }
+  .touch-section .curve-toolbar {
+    flex-direction: column;
+  }
+  .touch-section .curve-parameters {
+    grid-column: 1/-1;
+  }
+  .touch-section .curve-plot {
+    max-width: calc(100cqh - 12px);
+  }
+}
+@media (max-height: 650px) {
+  .tone-picker {
+    display: grid;
+    place-items: center;
+    overflow: auto;
+  }
+  .tone-picker > div {
+    position: static;
+    translate: none;
+    transform: none !important;
+  }
+}
+.touch-section .curve-toolbar button {
+  flex-shrink: 0;
 }

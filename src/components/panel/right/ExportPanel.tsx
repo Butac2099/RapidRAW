@@ -62,6 +62,7 @@ import { formatBytes } from '../../../utils/formatBytes';
 import { watermarkExportSettings } from '../../../utils/watermark';
 
 interface ExportPanelProps {
+  simple?: boolean;
   exportState: ExportState;
   multiSelectedPaths: Array<string>;
   selectedImage: SelectedImage | null;
@@ -111,6 +112,7 @@ const parseDpi = wholeNumberParser(MAX_EXPORT_DPI);
 const parseResizeValue = wholeNumberParser(MAX_RESIZE_VALUE);
 
 export default function ExportPanel({
+  simple = false,
   exportState,
   multiSelectedPaths,
   selectedImage,
@@ -232,6 +234,7 @@ export default function ExportPanel({
 
   const adjustmentsRef = useRef(useEditorStore.getState().adjustments);
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [isAdvancedExpanded, setIsAdvancedExpanded] = useState(false);
   const exportPresets = appSettings?.exportPresets ?? [];
   const lastExportPath = lastUsedPreset(appSettings)?.lastExportPath ?? null;
@@ -569,7 +572,7 @@ export default function ExportPanel({
       } else if (isOriginalFolder) {
         outputFolderOrFile = 'originalFolderDummy';
       } else if (shouldChooseOutputFile) {
-        exportSettings.onConflict = ConflictAction.Overwrite;
+        if (!simple) exportSettings.onConflict = ConflictAction.Overwrite;
         const suggestedName = await invoke<string>(Invokes.ResolveExportFileStem, {
           path: pathsToExport[0],
           filenameTemplate,
@@ -713,8 +716,14 @@ export default function ExportPanel({
 
   return (
     <div className={panelClassName}>
-      {panelHeader}
-      <div className="grow overflow-y-auto p-3 space-y-8">
+      {simple ? (
+        <button className="touch-export" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
+          {fileFormat.toUpperCase()} · {t('export.sections.advanced')} {settingsOpen ? '▴' : '▾'}
+        </button>
+      ) : (
+        panelHeader
+      )}
+      <div hidden={simple && !settingsOpen} className="grow overflow-y-auto p-3 space-y-8">
         {numImages > 0 ? (
           <>
             {videoPaths.length > 0 && (

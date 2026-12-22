@@ -1,3 +1,4 @@
+import { useSectionTools } from '../views/TouchWorkspace';
 import { useState, useMemo, memo, CSSProperties, ReactNode } from 'react';
 import { Pipette, Sliders } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -741,7 +742,7 @@ function ColorPanel({
   const { t } = useTranslation();
   const handleSettingsChange = useSettingsStore((state) => state.handleSettingsChange);
   const [activeColor, setActiveColor] = useState('reds');
-  const hiddenTools = getHiddenAdjustmentTools(appSettings?.adjustmentLayout);
+  const hiddenTools = useSectionTools('color', getHiddenAdjustmentTools(appSettings?.adjustmentLayout));
   const toolOrder = getAdjustmentToolOrder('color', appSettings?.adjustmentLayout?.toolOrder);
 
   const HSL_COLORS = useMemo<Array<ColorProps>>(

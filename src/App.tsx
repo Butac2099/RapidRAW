@@ -867,6 +867,7 @@ function App() {
         case Panel.Export:
           return (
             <ExportPanel
+              simple={touchPhoto}
               exportState={exportState}
               multiSelectedPaths={multiSelectedPaths}
               selectedImage={selectedImage}

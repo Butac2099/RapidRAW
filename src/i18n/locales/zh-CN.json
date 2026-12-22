@@ -1043,7 +1043,12 @@
       "embeddedPreview": "RapidRAW 无法解码此 RAW 文件，因此您看到和编辑的是相机内嵌的 JPEG 预览。画质会低于真正的 RAW，可调整的空间也更小。"
     },
     "touch": {
+      "all": "全部",
+      "correct": "修正",
       "crop": "裁剪",
+      "enhance": "增强",
+      "search": "搜索",
+      "style": "风格",
       "tone": "调整",
       "tools": "工具"
     },
