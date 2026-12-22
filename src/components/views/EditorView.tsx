@@ -35,6 +35,7 @@ interface EditorViewProps {
   wgpuBackgroundRef: RefObject<HTMLDivElement | null>;
   isResizing: boolean;
   layoutMode: 'compact' | 'wide' | 'full';
+  filmstripScale: number;
   isAndroid: boolean;
   compactEditorPanelHeight: number;
   compactEditorPanelCollapsedHeight: number;
@@ -117,6 +118,7 @@ export default function EditorView({
   wgpuBackgroundRef,
   isResizing,
   layoutMode,
+  filmstripScale,
   isAndroid,
   compactEditorPanelHeight,
   compactEditorPanelCollapsedHeight,
@@ -156,6 +158,7 @@ export default function EditorView({
     bottomPanelHeight,
     timelineHeight,
     timelineCollapsed,
+    panelRequest,
     activePanel,
     isFilmstripInSidePanel,
     isDraggingFilmstrip,
@@ -170,6 +173,7 @@ export default function EditorView({
       bottomPanelHeight: state.bottomPanelHeight,
       timelineHeight: state.timelineHeight,
       timelineCollapsed: state.timelineCollapsed,
+      panelRequest: state.panelRequest,
       activePanel: usableActivePanel(state),
       isFilmstripInSidePanel: layoutMode === 'full' && isFilmstripDocked(state),
       isDraggingFilmstrip: state.activeLayoutDragItem === Panel.Filmstrip,
@@ -192,6 +196,7 @@ export default function EditorView({
   const hasVideoTimeline = videoKind === 'project';
   const hasClipBar = videoKind === 'clip';
   const isLookEditable = useLookEditable();
+  const [closedRequest, setClosedRequest] = useState<number | null>(null);
   const bottomHeight = hasVideoTimeline ? Math.min(timelineHeight, timelineMaxHeight) : bottomPanelHeight;
   const besideViewer = !!sidePanels && layoutMode !== 'compact';
   const gridRef = useRef<HTMLDivElement>(null);
@@ -248,7 +253,7 @@ export default function EditorView({
 
   const editorBottomBarComponent = (
     <BottomBar
-      filmstripHeight={bottomHeight}
+      filmstripHeight={Math.round(bottomHeight * filmstripScale)}
       imageList={sortedImageList}
       imageRatings={imageRatings}
       isCopied={isCopied}
@@ -324,7 +329,8 @@ export default function EditorView({
   const editorMobilePanelNode =
     layoutMode === 'compact' ? (
       <CompactPanelSheet
-        activePanel={activePanel}
+        activePanel={closedRequest === panelRequest ? null : activePanel}
+        onClose={() => setClosedRequest(panelRequest)}
         bottomBar={editorBottomBarComponent}
         collapsedHeight={compactEditorPanelCollapsedHeight}
         height={compactEditorPanelHeight}
@@ -340,7 +346,7 @@ export default function EditorView({
     <div
       ref={gridRef}
       className={clsx(
-        'grow h-full min-h-0',
+        'editor-workspace grow h-full min-h-0',
         besideViewer ? 'grid' : ['flex', layoutMode === 'compact' ? 'flex-col gap-2' : 'flex-col'],
       )}
       style={

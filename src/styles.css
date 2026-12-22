@@ -513,7 +513,7 @@
     @apply text-text-primary font-sans select-none;
   }
 
-  *:focus {
+  *:focus:not(:focus-visible) {
     outline: none !important;
   }
 
@@ -881,5 +881,45 @@
   .ReactCrop .ReactCrop__drag-handle::after {
     width: 24px;
     height: 24px;
+  }
+}
+
+:root {
+  --editor-target: 48px;
+  --editor-focus: var(--color-accent);
+}
+
+:where(button, input, select, textarea, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--editor-focus) !important;
+  outline-offset: -2px;
+}
+
+.editor-tool {
+  min-width: var(--editor-target);
+  min-height: var(--editor-target);
+}
+
+.editor-sheet-handle [role='separator'] {
+  height: 24px;
+  background: linear-gradient(var(--color-text-secondary) 0 0) center / 36px 4px no-repeat;
+}
+
+.editor-workspace .basic-adjustments {
+  container-type: inline-size;
+}
+
+@container (min-width: 540px) {
+  .basic-adjustments > .editor-slider {
+    display: inline-block;
+    vertical-align: top;
+    width: calc(50% - 12px);
+    margin-inline-end: 12px;
+  }
+}
+
+@media (any-pointer: coarse), (max-width: 1399px) {
+  .editor-slider .slider-track,
+  .editor-slider .slider-input {
+    height: var(--editor-target);
   }
 }

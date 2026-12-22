@@ -18,6 +18,7 @@ import { ToastContainer, toast, Slide } from 'react-toastify';
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, MeasuringStrategy } from '@dnd-kit/core';
 import clsx from 'clsx';
 
+import { photoEditorLayout } from './utils/editorLayout';
 import TitleBar from './window/TitleBar';
 import FolderTree from './components/panel/right/FolderTree';
 import SettingsPanel from './components/panel/SettingsPanel';
@@ -361,7 +362,9 @@ function App() {
   const isPortraitViewport = viewportSize.width > 0 && viewportSize.height > viewportSize.width;
 
   type LayoutMode = 'compact' | 'wide' | 'full';
-  const layoutMode: LayoutMode = isAndroid
+  const videoKind = useVideoKind();
+  const editingPhoto = activeView === 'editor' && !!selectedImage && videoKind === 'none';
+  const defaultLayout: LayoutMode = isAndroid
     ? viewportSize.width >= ANDROID_FULL_MIN_WIDTH
       ? 'full'
       : isPortraitViewport && viewportSize.width < ANDROID_COMPACT_MAX_WIDTH
@@ -371,10 +374,11 @@ function App() {
       ? 'compact'
       : 'full';
 
+  const layoutMode = editingPhoto ? photoEditorLayout(viewportSize.width, viewportSize.height) : defaultLayout;
   const useCompactPanels = layoutMode === 'compact';
   const useWidePanels = layoutMode === 'wide';
+  const filmstripScale = editingPhoto && useWidePanels ? Math.min(1, Math.max(0.5, viewportSize.height / 1200)) : 1;
   const portraitLayout = useUIStore(isPortraitLayout);
-  const videoKind = useVideoKind();
   const compactEditorPanelMinHeight = 220;
   const compactEditorPanelMaxHeight =
     viewportSize.height > 0
@@ -406,7 +410,9 @@ function App() {
     const topUiEstimation = !appSettings?.decorations && !isWindowFullScreen ? 110 : 60;
     const totalDesiredTopHeight = desiredImageHeight + topUiEstimation;
     const calculatedBottomHeight = Math.round(viewportSize.height - totalDesiredTopHeight);
-    return Math.max(halfScreenHeight, calculatedBottomHeight);
+    return editingPhoto
+      ? Math.min(halfScreenHeight, Math.max(Math.round(viewportSize.height * 0.36), calculatedBottomHeight))
+      : Math.max(halfScreenHeight, calculatedBottomHeight);
   };
 
   const compactEditorPanelDefaultHeight = getDynamicCompactPanelHeight();
@@ -414,7 +420,7 @@ function App() {
     compactEditorPanelMinHeight,
     Math.min(compactEditorPanelHeightOverride ?? compactEditorPanelDefaultHeight, compactEditorPanelMaxHeight),
   );
-  const compactEditorPanelCollapsedHeight = 96;
+  const compactEditorPanelCollapsedHeight = 116;
   const timelineMaxHeight = Math.round(viewportSize.height * MAX_TIMELINE_SHARE);
 
   const { handleCopyAdjustments, handlePasteAdjustments, handleResetAdjustments, handleZoomChange } =
@@ -686,7 +692,7 @@ function App() {
           }));
         }
       } else if (stateKey === 'bottom') {
-        const newHeight = startSize - (moveEvent.clientY - startY);
+        const newHeight = startSize - (moveEvent.clientY - startY) / filmstripScale;
         if (newHeight < 100) {
           setUI((state) => ({
             uiVisibility: { ...state.uiVisibility, filmstrip: false },
@@ -1074,9 +1080,13 @@ function App() {
   const ActiveOverlayIcon = activeLayoutDragItem ? PANEL_ICONS[activeLayoutDragItem] : null;
   const shouldHideCollapsedPanels = appSettings?.hideCollapsedPanels && !activeLayoutDragItem;
   const collapsedLeftWidth = shouldHideCollapsedPanels ? 0 : 48;
-  const collapsedRightWidth = shouldHideCollapsedPanels ? 0 : useWidePanels ? 58 : 48;
+  const collapsedRightWidth = shouldHideCollapsedPanels ? 0 : useWidePanels ? 72 : 48;
   const effectiveLeftWidth = uiVisibility.leftPanel ? leftPanelWidth : collapsedLeftWidth;
-  const effectiveRightWidth = uiVisibility.rightPanel ? rightPanelWidth : collapsedRightWidth;
+  const inspectorWidth =
+    editingPhoto && useWidePanels
+      ? Math.min(rightPanelWidth, Math.max(300, Math.round(viewportSize.width * 0.43)))
+      : rightPanelWidth;
+  const effectiveRightWidth = uiVisibility.rightPanel ? inspectorWidth : collapsedRightWidth;
   const hasLeftPanels = !shouldHideFolderTree && hasMainContent;
   const panelsBesideViewer =
     portraitLayout &&
@@ -1186,6 +1196,7 @@ function App() {
                       transformWrapperRef={transformWrapperRef}
                       wgpuBackgroundRef={wgpuBackgroundRef}
                       isResizing={isResizing}
+                      filmstripScale={filmstripScale}
                       layoutMode={layoutMode}
                       isAndroid={isAndroid}
                       compactEditorPanelHeight={compactEditorPanelHeight}

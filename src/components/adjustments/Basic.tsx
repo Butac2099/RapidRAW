@@ -145,7 +145,7 @@ function BasicAdjustments({
   );
 
   return (
-    <div>
+    <div className="basic-adjustments">
       {hideTonemapper && cameraMatchSwitch}
       {hideTonemapper ? (
         <Slider
