@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { save, open } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
@@ -47,7 +48,7 @@ import Text from '../../ui/Text';
 import PanelHeader from '../../ui/PanelHeader';
 import { TextColors, TextVariants, TextWeights } from '../../../types/typography';
 import { useEditorStore } from '../../../store/useEditorStore';
-import { useUIStore } from '../../../store/useUIStore';
+import { useUIStore, useModalGate } from '../../../store/useUIStore';
 import { isVideoPath, photoEditorImage, useVideoKind } from '../../../store/videoIntegration';
 import {
   VideoExportTarget,
@@ -62,6 +63,7 @@ import { formatBytes } from '../../../utils/formatBytes';
 import { watermarkExportSettings } from '../../../utils/watermark';
 
 interface ExportPanelProps {
+  simple?: boolean;
   exportState: ExportState;
   multiSelectedPaths: Array<string>;
   selectedImage: SelectedImage | null;
@@ -111,6 +113,7 @@ const parseDpi = wholeNumberParser(MAX_EXPORT_DPI);
 const parseResizeValue = wholeNumberParser(MAX_RESIZE_VALUE);
 
 export default function ExportPanel({
+  simple = false,
   exportState,
   multiSelectedPaths,
   selectedImage,
@@ -160,6 +163,7 @@ export default function ExportPanel({
     [t],
   );
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const {
     fileFormat,
     setFileFormat,
@@ -228,7 +232,26 @@ export default function ExportPanel({
     setSubfolder,
     onConflict,
     setOnConflict,
-  } = useExportSettings();
+  } = useExportSettings(settingsOpen);
+  const before = useRef(currentSettingsObject);
+  const cancelSettings = () => {
+    handleApplyPreset(before.current);
+    setSettingsOpen(false);
+  };
+  useModalGate(settingsOpen, cancelSettings);
+  const settingsTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const app = document.getElementById('root');
+    if (!app) return;
+    const trigger = settingsTrigger.current;
+    const previous = app.inert;
+    app.inert = true;
+    return () => {
+      app.inert = previous;
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [settingsOpen]);
 
   const adjustmentsRef = useRef(useEditorStore.getState().adjustments);
 
@@ -569,7 +592,7 @@ export default function ExportPanel({
       } else if (isOriginalFolder) {
         outputFolderOrFile = 'originalFolderDummy';
       } else if (shouldChooseOutputFile) {
-        exportSettings.onConflict = ConflictAction.Overwrite;
+        if (!simple) exportSettings.onConflict = ConflictAction.Overwrite;
         const suggestedName = await invoke<string>(Invokes.ResolveExportFileStem, {
           path: pathsToExport[0],
           filenameTemplate,
@@ -713,8 +736,29 @@ export default function ExportPanel({
 
   return (
     <div className={panelClassName}>
-      {panelHeader}
-      <div className="grow overflow-y-auto p-3 space-y-8">
+      {simple ? (
+        <button
+          ref={settingsTrigger}
+          className="touch-export"
+          aria-expanded={settingsOpen}
+          aria-haspopup="dialog"
+          onClick={() => {
+            before.current = currentSettingsObject;
+            setSettingsOpen(true);
+          }}
+        >
+          {fileFormat.toUpperCase()} · {t('export.sections.advanced')} <Settings size={18} />
+        </button>
+      ) : (
+        panelHeader
+      )}
+      <ExportOptions
+        simple={simple}
+        open={settingsOpen}
+        fileFormat={fileFormat}
+        cancelSettings={cancelSettings}
+        confirm={() => setSettingsOpen(false)}
+      >
         {numImages > 0 ? (
           <>
             {videoPaths.length > 0 && (
@@ -1151,8 +1195,7 @@ export default function ExportPanel({
             </Text>
           </div>
         )}
-      </div>
-
+      </ExportOptions>
       <div className="p-3 border-t border-surface shrink-0 space-y-2">
         <Text as="div" variant={TextVariants.small} color={TextColors.primary} className="text-center">
           {isEstimating ? (
@@ -1196,5 +1239,41 @@ export default function ExportPanel({
         />
       </div>
     </div>
+  );
+}
+
+function ExportOptions({
+  simple,
+  open,
+  fileFormat,
+  cancelSettings,
+  confirm,
+  children,
+}: {
+  simple: boolean;
+  open: boolean;
+  fileFormat: string;
+  cancelSettings: () => void;
+  confirm: () => void;
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const settingsBody = <div className="grow overflow-y-auto p-3 space-y-8">{children}</div>;
+  if (!simple) return settingsBody;
+  if (!open) return null;
+  return createPortal(
+    <div className="export-backdrop">
+      <section className="export-window" role="dialog" aria-modal="true" aria-label={t('export.sections.advanced')}>
+        <header>
+          <button autoFocus onClick={cancelSettings}>
+            {t('modals.collage.cancel')}
+          </button>
+          <strong>{fileFormat.toUpperCase()}</strong>
+          <button onClick={() => confirm()}>{t('modals.confirm.confirm')}</button>
+        </header>
+        {settingsBody}
+      </section>
+    </div>,
+    document.body,
   );
 }

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { areSectionPropsEqual } from '../../utils/adjustments';
 
 interface BasicAdjustmentsProps {
+  mapperOnly?: boolean;
   adjustments: Adjustments;
   setAdjustments(adjustments: Partial<Adjustments>): any;
   isForMask?: boolean;
@@ -112,6 +113,7 @@ const ToneMapperSwitch = ({
 };
 
 function BasicAdjustments({
+  mapperOnly = false,
   adjustments,
   setAdjustments,
   isForMask = false,
@@ -144,8 +146,8 @@ function BasicAdjustments({
     />
   );
 
-  return (
-    <div>
+  const mapper = (
+    <>
       {hideTonemapper && cameraMatchSwitch}
       {hideTonemapper ? (
         <Slider
@@ -170,6 +172,12 @@ function BasicAdjustments({
           {cameraMatchSwitch}
         </ToneMapperSwitch>
       )}
+    </>
+  );
+  if (mapperOnly) return mapper;
+  return (
+    <div className="basic-adjustments">
+      {mapper}
       <Slider
         resetKey="contrast"
         label={t('adjustments.basic.contrast')}

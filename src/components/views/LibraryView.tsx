@@ -25,6 +25,7 @@ interface LibraryViewProps {
   thumbnailSize: ThumbnailSize;
   thumbnailAspectRatio: ThumbnailAspectRatio;
   libraryViewMode: LibraryViewMode;
+  touchLibrary: boolean;
   isAndroid: boolean;
   layoutMode: 'compact' | 'wide' | 'full';
   isResizing: boolean;
@@ -61,6 +62,7 @@ export default function LibraryView({
   thumbnailSize,
   thumbnailAspectRatio,
   libraryViewMode,
+  touchLibrary,
   isAndroid,
   layoutMode,
   isResizing,
@@ -178,7 +180,11 @@ export default function LibraryView({
       isResetDisabled={multiSelectedPaths.length === 0}
       multiSelectedPaths={multiSelectedPaths}
       onCopy={handleCopyAdjustments}
-      onExportClick={() => setUI((state) => ({ isLibraryExportPanelVisible: !state.isLibraryExportPanelVisible }))}
+      onExportClick={() =>
+        touchLibrary
+          ? setPanel(Panel.Export)
+          : setUI((state) => ({ isLibraryExportPanelVisible: !state.isLibraryExportPanelVisible }))
+      }
       onOpenCopyPasteSettings={() => setUI({ isCopyPasteSettingsModalOpen: true })}
       onPaste={() => handlePasteAdjustments()}
       onRate={handleRate}
@@ -191,7 +197,7 @@ export default function LibraryView({
   );
 
   return (
-    <div className="flex flex-row grow h-full min-h-0">
+    <div className={`flex flex-row grow h-full min-h-0 ${touchLibrary ? 'touch-library' : ''}`}>
       <div className="flex-1 flex flex-col min-w-0 gap-2">
         {activeView === 'community' ? (
           <CommunityPage
@@ -202,6 +208,7 @@ export default function LibraryView({
           />
         ) : (
           <MainLibrary
+            touchLibrary={touchLibrary}
             activePath={libraryActivePath}
             aiModelDownloadStatus={aiModelDownloadStatus}
             appSettings={appSettings}
@@ -222,7 +229,14 @@ export default function LibraryView({
             onContinueSession={handleContinueSession}
             onEmptyAreaContextMenu={handleMainLibraryContextMenu}
             onGoHome={handleGoHome}
-            onImageClick={handleLibraryImageSingleClick}
+            onImageClick={
+              touchLibrary
+                ? (path, event) => {
+                    if (event.shiftKey || event.ctrlKey || event.metaKey) handleLibraryImageSingleClick(path, event);
+                    else handleImageSelect(path);
+                  }
+                : handleLibraryImageSingleClick
+            }
             onImageDoubleClick={handleImageSelect}
             onImportClick={handleMainLibraryImportClick}
             onLibraryRefresh={handleLibraryRefresh}
@@ -246,7 +260,9 @@ export default function LibraryView({
               activePanel={sheetPanel}
               bottomBar={bottomBar}
               collapsedHeight={compactEditorPanelCollapsedHeight}
-              height={compactEditorPanelHeight}
+              height={
+                touchLibrary ? Math.min(compactEditorPanelHeight, window.innerHeight * 0.68) : compactEditorPanelHeight
+              }
               isResizing={isResizing}
               onClose={() => setIsSheetOpen(false)}
               onPanelSelect={setPanel}

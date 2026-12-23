@@ -91,6 +91,13 @@ export default function GlobalTooltip() {
       if (e.buttons !== 0) return;
       const el = (e.target as HTMLElement).closest?.('[data-tooltip]');
       if (!el || !(el instanceof HTMLElement)) return;
+      if (
+        el.closest('.touch-library, .touch-studio, .export-window') &&
+        (e as MouseEvent & { sourceCapabilities?: { firesTouchEvents: boolean } }).sourceCapabilities?.firesTouchEvents
+      ) {
+        hide();
+        return;
+      }
       if (el === targetRef.current) return;
 
       hide();

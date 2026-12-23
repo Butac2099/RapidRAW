@@ -55,7 +55,7 @@ interface SliderProps {
   suffix?: string;
 }
 
-const DOUBLE_CLICK_THRESHOLD_MS = 150;
+const DOUBLE_TAP_MS = 350;
 const TOUCH_DRAG_THRESHOLD_PX = 10;
 const TOUCH_THUMB_HIT_RADIUS_PX = 24;
 
@@ -116,20 +116,22 @@ const Slider = ({
   const wasLiveRef = useRef(false);
   const liveEditRef = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const rangeInputRef = useRef<HTMLInputElement | null>(null);
+
   const [isLabelHovered, setIsLabelHovered] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
-  const lastUpTime = useRef(0);
-  const lastPointerXRef = useRef<number>(0);
-  const accumulatedValueRef = useRef<number>(0);
-  const pendingTouchRef = useRef<{
-    startX: number;
-    startY: number;
-    latestX: number;
-    startPosition: number;
+  const labelId = React.useId();
+  const gesture = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    lastX: number;
+    position: number;
+    width: number;
+    started: number;
+    dragging: boolean;
   } | null>(null);
-  const suppressTouchChangeRef = useRef(false);
+  const lastTap = useRef<{ time: number; x: number; y: number; type: string } | null>(null);
   const isWheelActivelyChangingRef = useRef(false);
   const wheelTimeoutRef = useRef<number | undefined>(undefined);
   const dragFrameRef = useRef<number | undefined>(undefined);
@@ -175,15 +177,7 @@ const Slider = ({
   const valueText = (val: number) => (minLabel !== undefined && val <= min ? minLabel : formatValue(val));
 
   const onChangeRef = useRef(onChange);
-  const snapToStepRef = useRef(snapToStep);
-  const rangeRef = useRef({ min: minPosition, max: maxPosition });
-  const scaleRef = useRef(scale);
-
   onChangeRef.current = onChange;
-  snapToStepRef.current = snapToStep;
-  rangeRef.current = { min: minPosition, max: maxPosition };
-  scaleRef.current = scale;
-
   const onDragStateChangeRef = useRef(onDragStateChange);
   onDragStateChangeRef.current = onDragStateChange;
   isDraggingRef.current = isDragging;
@@ -250,8 +244,11 @@ const Slider = ({
   useEffect(() => {
     if (!disabled) return;
 
-    pendingTouchRef.current = null;
-    suppressTouchChangeRef.current = false;
+    gesture.current = null;
+    lastTap.current = null;
+    if (dragFrameRef.current !== undefined) cancelAnimationFrame(dragFrameRef.current);
+    dragFrameRef.current = undefined;
+    pendingDragValueRef.current = null;
     isWheelActivelyChangingRef.current = false;
 
     if (wheelTimeoutRef.current !== undefined) {
@@ -316,96 +313,17 @@ const Slider = ({
     };
   }, []);
 
-  // Handle Dragging
-  useEffect(() => {
-    if (!isDragging || disabled) return;
-
-    const inputEl = rangeInputRef.current;
-    if (!inputEl) return;
-    const sliderWidth = inputEl.getBoundingClientRect().width || 1;
-
-    const flushDragValue = () => {
-      dragFrameRef.current = undefined;
-      const nextValue = pendingDragValueRef.current;
-      pendingDragValueRef.current = null;
-      if (nextValue === null || nextValue === lastEmittedValueRef.current) return;
-
-      detentHaptic(lastEmittedValueRef.current, nextValue, resetValue, min, max);
-      lastEmittedValueRef.current = nextValue;
-      setDisplayValue(nextValue);
-      setInputValue(String(nextValue));
-      onChangeRef.current({ target: { value: nextValue } });
-    };
-
-    const handlePointerMove = (e: MouseEvent | TouchEvent) => {
-      let clientX: number;
-      let shiftKey: boolean;
-
-      if ('touches' in e) {
-        if (e.touches.length === 0) return;
-        clientX = e.touches[0].clientX;
-        shiftKey = hasFineAdjustmentModifier(e);
-        if (e.cancelable) e.preventDefault();
-      } else {
-        clientX = (e as MouseEvent).clientX;
-        shiftKey = hasFineAdjustmentModifier(e);
-      }
-
-      const deltaX = clientX - lastPointerXRef.current;
-      const { min: curMin, max: curMax } = rangeRef.current;
-
-      const multiplier = shiftKey ? FINE_ADJUSTMENT_MULTIPLIER : 1;
-      const deltaValue = (deltaX / sliderWidth) * (curMax - curMin) * multiplier;
-
-      const prevAccumulated = accumulatedValueRef.current;
-      accumulatedValueRef.current = Math.max(curMin, Math.min(curMax, prevAccumulated + deltaValue));
-
-      const actualDeltaValue = accumulatedValueRef.current - prevAccumulated;
-      if (deltaValue !== 0) {
-        lastPointerXRef.current += deltaX * (actualDeltaValue / deltaValue);
-      } else {
-        lastPointerXRef.current = clientX;
-      }
-
-      pendingDragValueRef.current = snapToStepRef.current(scaleRef.current.fromPosition(accumulatedValueRef.current));
-      if (dragFrameRef.current === undefined) {
-        dragFrameRef.current = requestAnimationFrame(flushDragValue);
-      }
-    };
-
-    const handlePointerUp = () => {
-      if (dragFrameRef.current !== undefined) {
-        cancelAnimationFrame(dragFrameRef.current);
-      }
-      flushDragValue();
-      lastUpTime.current = Date.now();
-      pendingTouchRef.current = null;
-      suppressTouchChangeRef.current = false;
-      if (isDragging) {
-        onPointerUp?.();
-      }
-      setIsDragging(false);
-    };
-
-    window.addEventListener('mousemove', handlePointerMove, { passive: false });
-    window.addEventListener('mouseup', handlePointerUp);
-    window.addEventListener('touchmove', handlePointerMove, { passive: false });
-    window.addEventListener('touchend', handlePointerUp);
-    window.addEventListener('touchcancel', handlePointerUp);
-
-    return () => {
-      if (dragFrameRef.current !== undefined) {
-        cancelAnimationFrame(dragFrameRef.current);
-        dragFrameRef.current = undefined;
-      }
-      pendingDragValueRef.current = null;
-      window.removeEventListener('mousemove', handlePointerMove);
-      window.removeEventListener('mouseup', handlePointerUp);
-      window.removeEventListener('touchmove', handlePointerMove);
-      window.removeEventListener('touchend', handlePointerUp);
-      window.removeEventListener('touchcancel', handlePointerUp);
-    };
-  }, [disabled, isDragging]);
+  const flushDragValue = () => {
+    dragFrameRef.current = undefined;
+    const nextValue = pendingDragValueRef.current;
+    pendingDragValueRef.current = null;
+    if (nextValue === null || nextValue === lastEmittedValueRef.current) return;
+    detentHaptic(lastEmittedValueRef.current, nextValue, resetValue, min, max);
+    lastEmittedValueRef.current = nextValue;
+    setDisplayValue(nextValue);
+    setInputValue(String(nextValue));
+    onChangeRef.current({ target: { value: nextValue } });
+  };
 
   useEffect(() => {
     const leftLive = wasLiveRef.current && !isLive;
@@ -484,7 +402,7 @@ const Slider = ({
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (disabled || suppressTouchChangeRef.current) {
+    if (disabled || gesture.current) {
       return;
     }
 
@@ -497,104 +415,79 @@ const Slider = ({
     }
   };
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLInputElement>) => {
-    if (disabled) return;
-
-    if (Date.now() - lastUpTime.current < DOUBLE_CLICK_THRESHOLD_MS) {
-      e.preventDefault();
-      return;
-    }
+  const startPointer = (e: React.PointerEvent<HTMLInputElement>) => {
+    if (disabled || !e.isPrimary || e.button !== 0 || gesture.current) return;
     e.preventDefault();
-
-    const rect = e.currentTarget.getBoundingClientRect();
-    const fraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const rawPosition = minPosition + fraction * (maxPosition - minPosition);
-    const snappedValue = snapToStep(scale.fromPosition(rawPosition));
-
-    accumulatedValueRef.current = rawPosition;
-    lastPointerXRef.current = e.clientX;
-    lastEmittedValueRef.current = snappedValue;
-
-    setIsDragging(true);
-    setDisplayValue(snappedValue);
-    setInputValue(String(snappedValue));
-    onChange({ target: { value: snappedValue } });
-  };
-
-  const handleTouchStart = (e: React.TouchEvent<HTMLInputElement>) => {
-    if (disabled) return;
-
-    if (e.touches.length === 0) return;
-
-    const touch = e.touches[0];
-    suppressTouchChangeRef.current = true;
-
-    const inputEl = rangeInputRef.current;
-    if (!inputEl) return;
-
-    const rect = inputEl.getBoundingClientRect();
-    const thumbX = rect.left + Math.max(0, Math.min(1, getPositionFraction(position))) * rect.width;
-
-    if (Math.abs(touch.clientX - thumbX) > TOUCH_THUMB_HIT_RADIUS_PX) {
-      pendingTouchRef.current = null;
-      return;
-    }
-
-    pendingTouchRef.current = {
-      startX: touch.clientX,
-      startY: touch.clientY,
-      latestX: touch.clientX,
-      startPosition: scale.toPosition(position),
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.focus({ preventScroll: true });
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    const thumb = left + 8 + getPositionFraction(position) * (width - 16);
+    const nearThumb = Math.abs(e.clientX - thumb) <= (e.pointerType === 'mouse' ? 8 : TOUCH_THUMB_HIT_RADIUS_PX);
+    const fraction = Math.max(0, Math.min(1, (e.clientX - left) / width));
+    gesture.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      lastX: e.clientX,
+      width,
+      position: nearThumb ? scale.toPosition(position) : minPosition + fraction * (maxPosition - minPosition),
+      started: e.timeStamp,
+      dragging: false,
     };
+    lastEmittedValueRef.current = value;
   };
 
-  const handleTouchMove = (e: React.TouchEvent<HTMLInputElement>) => {
-    if (disabled) return;
-
-    if (isDragging || !pendingTouchRef.current || e.touches.length === 0) return;
-
-    const touch = e.touches[0];
-    const pendingTouch = pendingTouchRef.current;
-    pendingTouch.latestX = touch.clientX;
-
-    const deltaX = touch.clientX - pendingTouch.startX;
-    const deltaY = touch.clientY - pendingTouch.startY;
-
-    if (Math.abs(deltaY) > TOUCH_DRAG_THRESHOLD_PX && Math.abs(deltaY) > Math.abs(deltaX)) {
-      pendingTouchRef.current = null;
-      return;
+  const movePointer = (e: React.PointerEvent<HTMLInputElement>) => {
+    const drag = gesture.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.dragging) {
+      const threshold = e.pointerType === 'touch' ? TOUCH_DRAG_THRESHOLD_PX : 2;
+      if (Math.abs(dx) < threshold || Math.abs(dx) < Math.abs(dy)) return;
+      lastTap.current = null;
+      drag.dragging = true;
+      setIsDragging(true);
     }
-
-    if (Math.abs(deltaX) < TOUCH_DRAG_THRESHOLD_PX || Math.abs(deltaX) < Math.abs(deltaY)) {
-      return;
-    }
-
-    const inputEl = rangeInputRef.current;
-    if (!inputEl) return;
-
-    const rect = inputEl.getBoundingClientRect();
     const multiplier = hasFineAdjustmentModifier(e) ? FINE_ADJUSTMENT_MULTIPLIER : 1;
-    const rawPosition = pendingTouch.startPosition + (deltaX / rect.width) * (maxPosition - minPosition) * multiplier;
-    const snappedValue = snapToStep(scale.fromPosition(rawPosition));
-
-    accumulatedValueRef.current = rawPosition;
-    lastPointerXRef.current = touch.clientX;
-    lastEmittedValueRef.current = snappedValue;
-    pendingTouchRef.current = null;
-
-    if (e.cancelable) {
-      e.preventDefault();
-    }
-
-    setIsDragging(true);
-    setDisplayValue(snappedValue);
-    setInputValue(String(snappedValue));
-    onChange({ target: { value: snappedValue } });
+    const delta = ((e.clientX - drag.lastX) / drag.width) * (maxPosition - minPosition) * multiplier;
+    drag.position = Math.max(minPosition, Math.min(maxPosition, drag.position + delta));
+    drag.lastX = e.clientX;
+    pendingDragValueRef.current = snapToStep(scale.fromPosition(drag.position));
+    if (dragFrameRef.current === undefined) dragFrameRef.current = requestAnimationFrame(flushDragValue);
   };
 
-  const handleTouchEnd = () => {
-    pendingTouchRef.current = null;
-    suppressTouchChangeRef.current = false;
+  const endPointer = (e: React.PointerEvent<HTMLInputElement>) => {
+    const drag = gesture.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    gesture.current = null;
+    if (drag.dragging) {
+      if (dragFrameRef.current !== undefined) cancelAnimationFrame(dragFrameRef.current);
+      flushDragValue();
+      onPointerUp?.();
+      setIsDragging(false);
+      return;
+    }
+    const previous = lastTap.current;
+    lastTap.current = null;
+    if (e.type !== 'pointerup' || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > TOUCH_DRAG_THRESHOLD_PX) return;
+    if (e.timeStamp - drag.started < DOUBLE_TAP_MS) {
+      if (
+        previous &&
+        previous.type === e.pointerType &&
+        e.timeStamp - previous.time < DOUBLE_TAP_MS &&
+        Math.hypot(previous.x - e.clientX, previous.y - e.clientY) <= TOUCH_THUMB_HIT_RADIUS_PX
+      ) {
+        handleReset();
+        return;
+      }
+      lastTap.current = { time: e.timeStamp, x: e.clientX, y: e.clientY, type: e.pointerType };
+    }
+    if (e.pointerType === 'mouse') {
+      pendingDragValueRef.current = snapToStep(scale.fromPosition(drag.position));
+      flushDragValue();
+      onPointerUp?.();
+    }
   };
 
   const handleValueClick = () => {
@@ -684,8 +577,13 @@ const Slider = ({
   };
 
   const handleRangeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    lastTap.current = null;
     if (e.ctrlKey || e.metaKey) {
       e.currentTarget.blur();
+      return;
+    }
+    if (e.key.startsWith('Arrow')) {
+      e.stopPropagation();
       return;
     }
     if (GLOBAL_KEYS.includes(e.key)) {
@@ -695,7 +593,7 @@ const Slider = ({
 
   return (
     <div
-      className={`mb-2 group${keyframe ? ' relative group/keyframe' : ''} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+      className={`editor-slider mb-2 group${keyframe ? ' relative group/keyframe' : ''} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
       ref={containerRef}
       data-speed-edit-id={speedEditId}
       onPointerDownCapture={disabled ? undefined : claimSpeedEdit}
@@ -704,11 +602,21 @@ const Slider = ({
         <div
           className={`grid min-w-0 ${typeof label === 'string' && !disabled ? 'cursor-pointer' : ''}`}
           onClick={typeof label === 'string' && !disabled ? handleReset : undefined}
-          onDoubleClick={typeof label === 'string' && !disabled ? handleReset : undefined}
+          role={labelText && !disabled ? 'button' : undefined}
+          tabIndex={labelText && !disabled ? 0 : undefined}
+          aria-label={labelText ? t('ui.slider.reset') + ' ' + labelText : undefined}
+          onKeyDown={(e) => {
+            if (labelText && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              e.stopPropagation();
+              handleReset();
+            }
+          }}
           onMouseEnter={typeof label === 'string' && !disabled ? () => setIsLabelHovered(true) : undefined}
           onMouseLeave={typeof label === 'string' && !disabled ? () => setIsLabelHovered(false) : undefined}
         >
           <span
+            id={labelId}
             ref={labelRef}
             aria-hidden={isLabelHovered && typeof label === 'string'}
             className={`col-start-1 row-start-1 truncate text-sm font-medium text-text-secondary select-none transition-opacity duration-200 ease-in-out ${
@@ -757,7 +665,7 @@ const Slider = ({
         </div>
       </div>
 
-      <div className="relative w-full h-5">
+      <div className="slider-track relative w-full h-5">
         <div
           className={`absolute top-1/2 left-0 w-full h-1.5 -translate-y-1/2 rounded-full pointer-events-none ${
             trackClassName || 'bg-card-active'
@@ -781,7 +689,6 @@ const Slider = ({
           />
         ))}
         <input
-          ref={rangeInputRef}
           className={`absolute top-1/2 left-0 w-full h-7 -translate-y-1/2 appearance-none bg-transparent cursor-pointer m-0 p-0 slider-input z-10 ${
             isDragging ? 'slider-thumb-active' : ''
           } ${disabled ? 'cursor-not-allowed' : ''}`}
@@ -789,13 +696,15 @@ const Slider = ({
           max={String(maxPosition)}
           min={String(minPosition)}
           onChange={handleChange}
-          onDoubleClick={handleReset}
+          disabled={disabled}
+          aria-labelledby={labelId}
+          aria-valuetext={valueText(numericValue) + suffix}
           onKeyDown={handleRangeKeyDown}
-          onMouseDown={handleMouseDown}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          onTouchCancel={handleTouchEnd}
+          onPointerDown={startPointer}
+          onPointerMove={movePointer}
+          onPointerUp={endPointer}
+          onPointerCancel={endPointer}
+          onLostPointerCapture={endPointer}
           step={scale === LINEAR_SCALE ? String(step) : 'any'}
           type="range"
           value={scale.toPosition(position)}

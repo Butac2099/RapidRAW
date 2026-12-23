@@ -65,6 +65,7 @@ function DropdownMenu({ buttonContent, buttonTitle, children, contentClassName =
         aria-haspopup="true"
         className="h-12 w-12 bg-surface text-text-primary shadow-none p-0 flex items-center justify-center"
         onClick={() => setOpen(!isOpen)}
+        aria-label={buttonTitle}
         data-tooltip={buttonTitle}
       >
         {buttonContent}
@@ -333,6 +334,7 @@ export function SearchInput() {
             if (!isActive) setIsSearchActive(true);
             inputRef.current?.focus();
           }}
+          aria-label={t('library.header.search.tooltipSearchFilter')}
           data-tooltip={t('library.header.search.tooltipSearchFilter')}
           {...searchShortcut}
         >
@@ -425,7 +427,7 @@ export function SearchInput() {
         <AnimatePresence>
           {showFields && (
             <motion.div
-              className="fixed z-60 origin-top-right"
+              className="library-search-fields fixed z-60 origin-top-right"
               style={{ right: window.innerWidth - fieldsRect.right, top: fieldsRect.bottom + 6 }}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}

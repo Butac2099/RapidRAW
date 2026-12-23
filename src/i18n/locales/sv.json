@@ -1042,6 +1042,16 @@
     "toasts": {
       "embeddedPreview": "RapidRAW kunde inte avkoda den här RAW-filen, så du ser och redigerar kamerans inbäddade JPEG-förhandsvisning. Räkna med lägre kvalitet och mindre redigeringsmarginal än med en riktig RAW-bild."
     },
+    "touch": {
+      "all": "Alla",
+      "correct": "Korrigera",
+      "crop": "Beskär",
+      "enhance": "Förbättra",
+      "search": "Sök",
+      "style": "Stil",
+      "tone": "Justeringar",
+      "tools": "Verktyg"
+    },
     "toolbar": {
       "history": "Historik",
       "switchToVariant": "Byt till {{label}}",

@@ -86,6 +86,7 @@ interface MainLibraryProps {
   imageRatings: Record<string, number>;
   importState: ImportState;
   isLoading: boolean;
+  touchLibrary?: boolean;
   isAndroid: boolean;
   isTreeLoading: boolean;
   libraryViewMode: LibraryViewMode;
@@ -623,6 +624,15 @@ export default function MainLibrary(props: MainLibraryProps) {
               <DisplayModeSwitch displayMode={libraryDisplayMode} setDisplayMode={setLibraryDisplayMode} t={t} />
 
               <div className="flex items-center bg-surface p-1 rounded-lg gap-1 border border-border-color/20">
+                {props.touchLibrary && (
+                  <button
+                    className="library-import"
+                    aria-label={t('library.tooltips.importImages')}
+                    onClick={props.onImportClick}
+                  >
+                    <FolderInput size={22} />
+                  </button>
+                )}
                 <SearchInput />
                 <ViewOptionsDropdown
                   libraryViewMode={props.libraryViewMode}
@@ -641,6 +651,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                   <Button
                     className="h-12 w-12 bg-accent text-button-text shadow-none p-0 flex items-center justify-center"
                     onClick={() => setSelectionModeActive(true)}
+                    aria-label={t('library.tooltips.select')}
                     data-tooltip={t('library.tooltips.select')}
                   >
                     <CheckCheck className="w-6 h-6" />
@@ -658,6 +669,7 @@ export default function MainLibrary(props: MainLibraryProps) {
                 <Button
                   className="h-12 w-12 bg-transparent text-text-primary shadow-none p-0 flex items-center justify-center"
                   onClick={props.onGoHome}
+                  aria-label={t('library.tooltips.goHome')}
                   data-tooltip={t('library.tooltips.goHome')}
                 >
                   <Home className="w-5 h-5" />
@@ -728,7 +740,7 @@ export default function MainLibrary(props: MainLibraryProps) {
           </Text>
         </div>
       )}
-      {props.isAndroid && (
+      {props.isAndroid && !props.touchLibrary && (
         <Button
           className="absolute bottom-18 right-8 h-12 w-12 bg-accent text-button-text shadow-lg p-0 flex items-center justify-center z-50 border border-border-color/50"
           onClick={(e) => {

@@ -1,3 +1,4 @@
+import { useTouchWorkspace, TouchTabs } from '../../views/TouchWorkspace';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Aperture,
@@ -67,6 +68,8 @@ interface OverlayOption {
 
 export default function CropPanel() {
   const { t } = useTranslation();
+  const mobile = useTouchWorkspace();
+  const [page, setPage] = useState(0);
   const { showContextMenu } = useContextMenu();
   const selectedImage = useEditorStore((s) => s.selectedImage);
   const adjustments = useEditorStore((s) => s.adjustments);
@@ -99,8 +102,8 @@ export default function CropPanel() {
     })),
   );
 
-  const isTransformExpanded = cropSectionsState.transform;
-  const isLensExpanded = cropSectionsState.lens;
+  const isTransformExpanded = mobile || cropSectionsState.transform;
+  const isLensExpanded = mobile || cropSectionsState.lens;
 
   const toggleSection = (section: 'transform' | 'lens') => {
     setUI((state) => ({
@@ -476,40 +479,65 @@ export default function CropPanel() {
 
   return (
     <div className="flex flex-col h-full">
-      <PanelHeader title={t('editor.crop.title')}>
-        <button
-          className="p-2 rounded-full hover:bg-surface transition-colors"
-          onClick={handleReset}
-          data-tooltip={t('editor.crop.resetTooltip')}
-        >
-          <RotateCcw size={18} />
-        </button>
-      </PanelHeader>
+      {mobile ? (
+        <div className="flex shrink-0">
+          <TouchTabs
+            active={page}
+            onSelect={setPage}
+            labels={[
+              t('editor.crop.aspectRatioHeading'),
+              t('editor.crop.rotationHeading'),
+              t('editor.crop.orientationHeading'),
+              t('modals.transform.geometry'),
+              t('modals.lensCorrection.title'),
+            ]}
+          />
+          <button
+            className="w-12 shrink-0 grid place-items-center"
+            aria-label={t('editor.crop.resetTooltip')}
+            onClick={handleReset}
+          >
+            <RotateCcw size={18} />
+          </button>
+        </div>
+      ) : (
+        <PanelHeader title={t('editor.crop.title')}>
+          <button
+            className="p-2 rounded-full hover:bg-surface transition-colors"
+            onClick={handleReset}
+            data-tooltip={t('editor.crop.resetTooltip')}
+          >
+            <RotateCcw size={18} />
+          </button>
+        </PanelHeader>
+      )}
 
-      <div className="grow overflow-y-auto p-3 space-y-6 custom-scrollbar">
+      <div key={page} className="grow overflow-y-auto p-3 space-y-6 custom-scrollbar">
         {selectedImage ? (
           <>
-            <AspectRatioPicker
-              key={resetCount}
-              title={t('editor.crop.aspectRatioHeading')}
-              value={adjustments.aspectRatio}
-              original={originalDimensions}
-              allowFree
-              allowOriginalOrientationSwitch
-              resetKey={selectedImage.path}
-              onChange={applyAspectRatio}
-              actions={
-                <button
-                  className="p-1.5 rounded-md hover:bg-surface transition-colors"
-                  onClick={handleOverlayCycle}
-                  data-tooltip={getOverlayTooltip()}
-                >
-                  <Grid3x3 size={16} />
-                </button>
-              }
-            />
+            {(!mobile || page === 0) && (
+              <AspectRatioPicker
+                key={resetCount}
+                title={t('editor.crop.aspectRatioHeading')}
+                value={adjustments.aspectRatio}
+                original={originalDimensions}
+                allowFree
+                allowOriginalOrientationSwitch
+                resetKey={selectedImage.path}
+                onChange={applyAspectRatio}
+                actions={
+                  <button
+                    className="p-1.5 rounded-md hover:bg-surface transition-colors"
+                    onClick={handleOverlayCycle}
+                    data-tooltip={getOverlayTooltip()}
+                  >
+                    <Grid3x3 size={16} />
+                  </button>
+                }
+              />
+            )}
 
-            <div className="space-y-4">
+            <div hidden={mobile && page !== 1} className="space-y-4">
               <Text variant={TextVariants.heading} className="mb-2">
                 {t('editor.crop.rotationHeading')}
               </Text>
@@ -566,7 +594,7 @@ export default function CropPanel() {
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div hidden={mobile && page !== 2} className="space-y-4">
               <Text variant={TextVariants.heading} className="mb-2">
                 {t('editor.crop.orientationHeading')}
               </Text>
@@ -631,12 +659,13 @@ export default function CropPanel() {
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div hidden={mobile && page !== 3} className="space-y-4">
               <Text variant={TextVariants.heading} className="mb-2">
                 {t('modals.transform.title')}
               </Text>
               <div className="bg-surface rounded-xl overflow-hidden" onContextMenu={handleTransformContextMenu}>
                 <button
+                  hidden={mobile}
                   onClick={() => toggleSection('transform')}
                   className="w-full flex items-center justify-between p-4 text-text-secondary hover:text-text-primary hover:bg-card-active transition-colors"
                 >
@@ -922,12 +951,13 @@ export default function CropPanel() {
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div hidden={mobile && page !== 4} className="space-y-4">
               <Text variant={TextVariants.heading} className="mb-2">
                 {t('modals.lensCorrection.title')}
               </Text>
               <div className="bg-surface rounded-xl overflow-hidden mb-6" onContextMenu={handleLensContextMenu}>
                 <button
+                  hidden={mobile}
                   onClick={() => toggleSection('lens')}
                   className="w-full flex items-center justify-between p-4 text-text-secondary hover:text-text-primary hover:bg-card-active transition-colors"
                 >

@@ -1,3 +1,4 @@
+import { useSectionTools } from '../views/TouchWorkspace';
 import { useState, useEffect, useRef, useMemo, ReactNode, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
@@ -505,7 +506,7 @@ function EffectsPanel({
   const footageSwitch = isShutter && shutterScope === 'both';
   const blursFootage =
     !isShutter || (shutterScope !== 'animation' && (!footageSwitch || adjustments.motionBlurFootage !== false));
-  const hiddenTools = getHiddenAdjustmentTools(appSettings?.adjustmentLayout);
+  const hiddenTools = useSectionTools('effects', getHiddenAdjustmentTools(appSettings?.adjustmentLayout));
   const toolOrder = getAdjustmentToolOrder('effects', appSettings?.adjustmentLayout?.toolOrder);
 
   return (

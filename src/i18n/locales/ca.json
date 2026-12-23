@@ -1091,6 +1091,16 @@
     "toasts": {
       "embeddedPreview": "RapidRAW no ha pogut descodificar aquest fitxer RAW, així que estàs veient i editant la previsualització JPEG incrustada de la càmera. Espera menys qualitat i menys marge d'edició que amb un RAW real."
     },
+    "touch": {
+      "all": "Tot",
+      "correct": "Correcció",
+      "crop": "Retalla",
+      "enhance": "Millora",
+      "search": "Cerca",
+      "style": "Estil",
+      "tone": "Ajustaments",
+      "tools": "Instruments"
+    },
     "toolbar": {
       "history": "Historial",
       "switchToVariant": "Canviar a {{label}}",

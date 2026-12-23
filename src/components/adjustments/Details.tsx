@@ -1,3 +1,4 @@
+import { useSectionTools } from '../views/TouchWorkspace';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
@@ -64,7 +65,7 @@ function DetailsPanel({
     : isAiFree
       ? DenoiseMethod.Bm3d
       : DenoiseMethod.Ai;
-  const hiddenTools = getHiddenAdjustmentTools(appSettings?.adjustmentLayout);
+  const hiddenTools = useSectionTools('details', getHiddenAdjustmentTools(appSettings?.adjustmentLayout));
   const toolOrder = getAdjustmentToolOrder('details', appSettings?.adjustmentLayout?.toolOrder);
 
   return (

@@ -1,3 +1,4 @@
+import { TouchHeader, useToneGesture } from '../views/TouchWorkspace';
 import {
   type RefObject,
   useState,
@@ -199,6 +200,7 @@ interface WgpuRenderState {
 }
 
 interface EditorProps {
+  touchPhoto?: boolean;
   onBackToLibrary(): void;
   onContextMenu(event: any): void;
   onImageSelect?(path: string, event?: any): void;
@@ -207,6 +209,7 @@ interface EditorProps {
 }
 
 export default function Editor({
+  touchPhoto,
   onBackToLibrary,
   onContextMenu,
   onImageSelect,
@@ -255,6 +258,7 @@ export default function Editor({
 
   const { handleGenerateAiMask, handleQuickErase, handleStampSource } = useAiMasking();
   const { setAdjustments, toggleCompare, selectCompareMode, handleZoomChange } = useEditorActions();
+  const tone = useToneGesture(setAdjustments);
 
   const [crop, setCrop] = useState<Crop | null>(null);
   const prevCropParams = useRef<any>(null);
@@ -544,7 +548,7 @@ export default function Editor({
     const maxScale = (2.0 / dpr) * scaleFor100Percent;
 
     return {
-      minScale: Math.max(0.1, minScale),
+      minScale: Math.min(1, Math.max(0.1, minScale)),
       maxScale: Math.max(20, maxScale),
     };
   }, [selectedImage, imageRenderSize.scale, originalSize]);
@@ -2778,27 +2782,37 @@ export default function Editor({
           toolbarOverflowVisible ? 'overflow-visible' : 'overflow-hidden',
         )}
       >
-        <EditorToolbar
-          canRedo={editHistory.canRedo}
-          canUndo={editHistory.canUndo}
-          isAndroid={isAndroid}
-          isLoading={isLoading}
-          onBackToLibrary={onBackToLibrary}
-          onImageSelect={onImageSelect}
-          onRedo={editHistory.redo}
-          onToggleFullScreen={toggleFullScreen}
-          onToggleCompare={toggleCompare}
-          onSelectCompareMode={selectCompareMode}
-          onUndo={editHistory.undo}
-          selectedImage={selectedImage}
-          isComparing={showOriginal || compareView !== 'off'}
-          compareMode={appSettings?.compareMode ?? 'toggle'}
-          showDateView={showExifDateView}
-          onToggleDateView={() => setShowExifDateView((prev) => !prev)}
-          onZoomChange={handleZoomChange}
-        />
+        {touchPhoto ? (
+          <TouchHeader
+            back={onBackToLibrary}
+            history={editHistory}
+            compare={toggleCompare}
+            comparing={showOriginal || compareView !== 'off'}
+          />
+        ) : (
+          <EditorToolbar
+            canRedo={editHistory.canRedo}
+            canUndo={editHistory.canUndo}
+            isAndroid={isAndroid}
+            isLoading={isLoading}
+            onBackToLibrary={onBackToLibrary}
+            onImageSelect={onImageSelect}
+            onRedo={editHistory.redo}
+            onToggleFullScreen={toggleFullScreen}
+            onToggleCompare={toggleCompare}
+            onSelectCompareMode={selectCompareMode}
+            onUndo={editHistory.undo}
+            selectedImage={selectedImage}
+            isComparing={showOriginal || compareView !== 'off'}
+            compareMode={appSettings?.compareMode ?? 'toggle'}
+            showDateView={showExifDateView}
+            onToggleDateView={() => setShowExifDateView((prev) => !prev)}
+            onZoomChange={handleZoomChange}
+          />
+        )}
       </div>
 
+      {tone.overlay}
       <div
         ref={viewportRef}
         className={clsx(
@@ -2829,11 +2843,24 @@ export default function Editor({
           style={{ cursor: cursorStyle }}
           onContextMenu={handleContextMenu}
           ref={imageContainerRef}
-          onPointerDownCapture={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          onClick={handleClick}
+          onPointerDownCapture={(e) => {
+            if (tone.enabled && !isPanningDisabled) tone.down(e);
+            handlePointerDown(e);
+          }}
+          onPointerMove={(e) => {
+            if (!tone.enabled || !tone.move(e)) handlePointerMove(e);
+          }}
+          onPointerUp={(e) => {
+            if (tone.enabled) tone.finish();
+            handlePointerUp(e);
+          }}
+          onPointerCancel={(e) => {
+            if (tone.enabled) tone.finish();
+            handlePointerUp(e);
+          }}
+          onClick={(e) => {
+            if (!tone.enabled || !tone.consumed.current) handleClick(e);
+          }}
         >
           {showSpinner && (
             <div

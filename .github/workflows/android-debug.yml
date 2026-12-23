@@ -1,0 +1,68 @@
+name: Android ARM64 debug APK
+
+on:
+  push:
+    branches: [feat/adaptive-editor-touch]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    if: github.repository == 'Butac2099/RapidRAW'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: aarch64-linux-android
+          rustflags: ''
+          cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r26d
+          link-to-sdk: true
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Build debug APK
+        env:
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ORT_SKIP_DOWNLOAD: '1'
+          ORT_LIB_PATH: ${{ github.workspace }}/src-tauri/libs/arm64-v8a
+        run: npx tauri android build --debug --target aarch64 --apk
+      - name: Verify Android debug signature and record checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*-debug.apk')
+          test "${#apks[@]}" -eq 1
+          mkdir -p verified
+          cp "${apks[0]}" verified/RapidRAW-arm64-debug.apk
+          cd verified
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --verbose --print-certs RapidRAW-arm64-debug.apk | tee signature.txt
+          grep -F 'CN=Android Debug' signature.txt
+          "$tools/aapt" dump badging RapidRAW-arm64-debug.apk > badging.txt
+          grep '^package:' badging.txt
+          grep '^native-code:.*arm64-v8a' badging.txt
+          sha256sum RapidRAW-arm64-debug.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: RapidRAW-arm64-debug
+          path: verified/
+          if-no-files-found: error
+          retention-days: 7

@@ -1140,6 +1140,16 @@
     "toasts": {
       "embeddedPreview": "RapidRAW nedokázal dekódovat tento soubor RAW, takže vidíte a upravujete vložený náhled JPEG z fotoaparátu. Počítejte s nižší kvalitou a menší rezervou pro úpravy než u skutečného RAW."
     },
+    "touch": {
+      "all": "Vše",
+      "correct": "Opravit",
+      "crop": "Ořez",
+      "enhance": "Vylepšit",
+      "search": "Hledat",
+      "style": "Styl",
+      "tone": "Úpravy",
+      "tools": "Nástroje"
+    },
     "toolbar": {
       "history": "Historie",
       "switchToVariant": "Přepnout na {{label}}",

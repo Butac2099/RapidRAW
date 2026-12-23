@@ -55,7 +55,7 @@ export const PANEL_ICONS: Record<Panel, LucideIcon> = {
   [Panel.Mixer]: SlidersVertical,
 };
 
-const PANEL_TITLES: Record<Panel, ParseKeys> = {
+export const PANEL_TITLES: Record<Panel, ParseKeys> = {
   [Panel.Metadata]: 'editor.metadata.title',
   [Panel.Adjustments]: 'editor.adjustments.title',
   [Panel.Crop]: 'editor.crop.title',
@@ -135,6 +135,8 @@ export const PanelTabButton = memo(function PanelTabButton({
 
   return (
     <button
+      aria-label={t(PANEL_TITLES[panel])}
+      aria-current={isActive}
       data-layout-tab
       data-tab-id={dragId}
       ref={setNodeRef}
@@ -368,6 +370,7 @@ export function MobilePanelSwitcher({
   panels?: Panel[];
   placement?: 'bottom' | 'right';
 }) {
+  const { t } = useTranslation();
   const isVertical = placement === 'right';
 
   return (
@@ -386,12 +389,13 @@ export function MobilePanelSwitcher({
         return (
           <button
             key={id}
+            aria-label={t(PANEL_TITLES[id])}
+            title={t(PANEL_TITLES[id])}
+            aria-pressed={isActive}
             onClick={() => onPanelSelect(id)}
             className={clsx(
-              'p-2 rounded-md shrink-0 transition-colors',
-              isActive
-                ? 'bg-surface text-text-primary'
-                : 'text-text-secondary hover:bg-surface hover:text-text-primary',
+              'editor-tool grid place-items-center rounded-lg shrink-0 transition-colors',
+              isActive ? 'bg-accent/15 text-accent' : 'text-text-secondary hover:bg-surface hover:text-text-primary',
             )}
           >
             <Icon size={20} />
@@ -436,13 +440,16 @@ export function CompactPanelSheet({
         'flex overflow-hidden shrink-0 flex-col bg-bg-secondary rounded-lg',
         !isResizing && !isInstantTransition && 'transition-all duration-300 ease-in-out',
       )}
+      inert={isFullScreen}
       style={{
         height: isFullScreen ? 0 : activePanel ? height : collapsedHeight,
         opacity: isFullScreen ? 0 : 1,
       }}
     >
       {activePanel && !isFullScreen && (
-        <Resizer direction={Orientation.Horizontal} onMouseDown={onResize} onDoubleClick={onResizeReset} />
+        <div className="editor-sheet-handle">
+          <Resizer direction={Orientation.Horizontal} onMouseDown={onResize} onDoubleClick={onResizeReset} />
+        </div>
       )}
       <div className="min-h-0 flex-1 overflow-hidden relative">
         <AnimatePresence mode="wait">

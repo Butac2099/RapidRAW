@@ -38,7 +38,7 @@ export const saveLastUsedPreset = (changes: Partial<ExportPreset>) => {
 
 const rememberSettings = debounce(saveLastUsedPreset, 500);
 
-export function useExportSettings() {
+export function useExportSettings(editing = false) {
   const [restored] = useState(() => sessionSettings);
   const [ready, setReady] = useState(false);
   const lastUsed = useSettingsStore((state) => lastUsedPreset(state.appSettings));
@@ -196,10 +196,10 @@ export function useExportSettings() {
   }, [ready, restored, settingsLoaded, lastUsed, handleApplyPreset]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || editing) return;
     sessionSettings = currentSettingsObject;
     rememberSettings(currentSettingsObject);
-  }, [ready, currentSettingsObject]);
+  }, [ready, editing, currentSettingsObject]);
 
   return {
     fileFormat,

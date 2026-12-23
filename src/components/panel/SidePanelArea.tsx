@@ -336,10 +336,11 @@ export default function SidePanelArea({
 
   if (showAdditionalTabs) {
     return (
-      <div className={frameClass} style={frameStyle}>
+      <div inert={isFullScreen || width === 0} className={frameClass} style={frameStyle}>
         {widthHandle}
         <div className="flex-1 min-w-0 min-h-0 flex bg-bg-secondary rounded-lg overflow-hidden border border-surface">
           <div
+            inert={isCollapsed || isFullScreen}
             className={clsx(
               'relative flex-1 min-w-0 min-h-0 transition-opacity duration-200',
               isCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto',
@@ -350,8 +351,12 @@ export default function SidePanelArea({
             )}
           </div>
           <MobilePanelSwitcher
-            activePanel={activePanel}
+            activePanel={isCollapsed ? null : activePanel}
             onPanelSelect={(id) => {
+              if (!isCollapsed && id === activePanel) {
+                toggleSidePanel('right');
+                return;
+              }
               setPanel(id);
               if (isCollapsed) {
                 setUI((s) => ({

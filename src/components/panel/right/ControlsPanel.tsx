@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo } from 'react';
+import { useTouchSection } from '../../views/TouchWorkspace';
+import React, { useCallback, useMemo, useLayoutEffect, useRef } from 'react';
 import { RotateCcw, PencilSparkles, ChartArea, LayoutList } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
@@ -151,7 +152,27 @@ export default function Controls() {
     showContextMenu(event.clientX, event.clientY, buildAutoAdjustModeOptions(t, handleAutoAdjustments));
   };
 
+  const curveSection = useRef<HTMLDivElement>(null);
+  const revealCurve = useRef(!collapsibleSectionsState.basic);
+  useLayoutEffect(() => {
+    const section = curveSection.current;
+    if (!section || !collapsibleSectionsState.curves || !revealCurve.current) return;
+    const panel = section.closest('.adjustment-panel');
+    if (!panel) return;
+    const align = () => {
+      const list = section.parentElement;
+      if (!list || !revealCurve.current) return;
+      const scroller = getComputedStyle(list).overflowY === 'auto' ? list : panel;
+      scroller.scrollTop += section.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    };
+    const resize = new ResizeObserver(align);
+    resize.observe(section);
+    resize.observe(panel);
+    return () => resize.disconnect();
+  }, [collapsibleSectionsState.curves, selectedImage?.path]);
+
   const handleToggleSection = (section: string) => {
+    revealCurve.current = section === 'curves' && !collapsibleSectionsState.curves;
     setCollapsibleState((prev: any) => {
       const isOpening = !prev[section];
       if (appSettings?.enableFocusMode && isOpening) {
@@ -229,8 +250,42 @@ export default function Controls() {
     showContextMenu(event.clientX, event.clientY, options);
   };
 
+  const touch = useTouchSection();
+  const renderSection = (name: string) =>
+    selectedImage && (
+      <AdjustmentSectionContent
+        sectionName={name}
+        mapperOnly={touch === 'basic'}
+        activeTools={activeTools}
+        onToggleTool={handleToggleVisibility}
+        setAdjustments={setAdjustments}
+        theme={theme}
+        handleLutSelect={handleLutSelect}
+        appSettings={appSettings}
+        asShotWhiteBalance={selectedImage.asShotWhiteBalance}
+        hasCameraMatch={selectedImage.hasCameraMatch}
+        isWbPickerActive={isWbPickerActive}
+        toggleWbPicker={toggleWbPicker}
+        onDragStateChange={onDragStateChange}
+      />
+    );
+  if (touch && touch !== 'basic') {
+    const section =
+      touch === 'whiteBalance'
+        ? 'color'
+        : touch === 'negativeConversion'
+          ? 'details'
+          : touch === 'grain'
+            ? 'effects'
+            : touch;
+    return (
+      <div className="touch-section">
+        <div className="adjustment-sections">{renderSection(section)}</div>
+      </div>
+    );
+  }
   return (
-    <div className="flex flex-col h-full">
+    <div className="adjustment-panel flex flex-col h-full min-h-0 min-w-0 overflow-y-auto custom-scrollbar">
       <PanelHeader title={t('editor.adjustments.title')}>
         <button
           className="p-2 rounded-full hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -269,7 +324,7 @@ export default function Controls() {
             animate={{ height: waveformHeight || 256, opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: isResizingWaveform ? 0 : 0.2, ease: 'easeOut' }}
-            className="shrink-0 flex flex-col relative border-b border-surface overflow-hidden"
+            className="adjustment-scope shrink-0 flex flex-col relative border-b border-surface overflow-hidden"
           >
             <div className="grow w-full h-full p-3 pb-2 min-h-0">
               <ConnectedWaveform
@@ -283,13 +338,19 @@ export default function Controls() {
         )}
       </AnimatePresence>
 
-      <div className="grow overflow-y-scroll p-3 flex flex-col gap-2">
-        {selectedImage ? (
+      <div className="adjustment-sections min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-2">
+        {touch === 'basic' ? (
+          renderSection(touch)
+        ) : selectedImage ? (
           visibleSections.map((sectionName: string) => {
             const title = t(`editor.adjustments.sections.${sectionName}` as ParseKeys);
 
             return (
-              <div className="shrink-0 group" key={sectionName}>
+              <div
+                ref={sectionName === 'curves' ? curveSection : undefined}
+                className="shrink-0 group"
+                key={sectionName}
+              >
                 <CollapsibleSection
                   isContentVisible={isToolActive(activeTools, sectionName)}
                   isOpen={collapsibleSectionsState[sectionName as keyof typeof collapsibleSectionsState]}
@@ -298,20 +359,7 @@ export default function Controls() {
                   onToggleVisibility={() => handleToggleVisibility(sectionName)}
                   title={title}
                 >
-                  <AdjustmentSectionContent
-                    sectionName={sectionName}
-                    activeTools={activeTools}
-                    onToggleTool={handleToggleVisibility}
-                    setAdjustments={setAdjustments}
-                    theme={theme}
-                    handleLutSelect={handleLutSelect}
-                    appSettings={appSettings}
-                    asShotWhiteBalance={selectedImage.asShotWhiteBalance}
-                    hasCameraMatch={selectedImage.hasCameraMatch}
-                    isWbPickerActive={isWbPickerActive}
-                    toggleWbPicker={toggleWbPicker}
-                    onDragStateChange={onDragStateChange}
-                  />
+                  {renderSection(sectionName)}
                 </CollapsibleSection>
               </div>
             );

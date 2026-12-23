@@ -1042,6 +1042,16 @@
     "toasts": {
       "embeddedPreview": "RapidRAW không giải mã được tệp RAW này, nên bạn đang xem và chỉnh ảnh JPEG xem trước nằm trong tệp. Chất lượng sẽ thấp hơn và ít dư địa chỉnh hơn RAW thật."
     },
+    "touch": {
+      "all": "Tất cả",
+      "correct": "Sửa",
+      "crop": "Cắt",
+      "enhance": "Cải thiện",
+      "search": "Tìm",
+      "style": "Kiểu",
+      "tone": "Chỉnh sửa",
+      "tools": "Công cụ"
+    },
     "toolbar": {
       "history": "Lịch sử",
       "switchToVariant": "Chuyển sang {{label}}",
