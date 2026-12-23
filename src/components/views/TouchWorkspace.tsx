@@ -54,6 +54,35 @@ const Workspace = createContext<{
   ruler: HTMLDivElement | null;
   section: Section | null;
 } | null>(null);
+export const useTouchWorkspace = () => !!useContext(Workspace);
+export function TouchTabs({
+  labels,
+  active,
+  onSelect,
+}: {
+  labels: string[];
+  active: number;
+  onSelect: (i: number) => void;
+}) {
+  return (
+    <div
+      className="tool-tabs"
+      ref={(node) => {
+        const target = node?.querySelector<HTMLButtonElement>('button[aria-pressed=true]');
+        if (node && target && node.dataset.active !== String(active)) {
+          node.dataset.active = String(active);
+          node.scrollLeft = target.offsetLeft - (node.clientWidth - target.offsetWidth) / 2;
+        }
+      }}
+    >
+      {labels.map((label, i) => (
+        <button key={label} type="button" aria-pressed={i === active} onClick={() => onSelect(i)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
 export const useTouchSection = () => useContext(Workspace)?.section;
 const quick: Tool[] = ['tone', 'curves', 'color', Panel.Crop, Panel.Masks];
 const categories = {
@@ -414,6 +443,7 @@ export function useToneGesture(
       finish();
       return;
     }
+    if (e.pointerType !== 'mouse') e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, index, start: value, path };
   }
   function move(e: PointerEvent) {
@@ -428,14 +458,21 @@ export function useToneGesture(
         return true;
       }
       consumed.current = true;
+      choose(false);
       d.axis = e.currentTarget.role === 'slider' || Math.abs(x) > Math.abs(y) ? 'x' : 'y';
       if (d.axis === 'x') {
         debouncedSetHistory.flush();
         useEditorStore.getState().setEditor({ isSliderDragging: true });
       } else list(true);
     }
-    if (d.axis === 'y') select(Math.min(tones.length - 1, Math.max(0, d.index - Math.round(y / 40))));
-    else {
+    if (d.axis === 'y') {
+      const next = Math.min(tones.length - 1, Math.max(0, d.index - Math.round(y / 40)));
+      select(next);
+      if ((next === 0 && y > 0) || (next === tones.length - 1 && y < 0)) {
+        d.index = next;
+        d.y = e.clientY;
+      }
+    } else {
       const key = tones[d.index],
         limit = range(key);
       const delta = (x * limit) / e.currentTarget.clientWidth;
@@ -468,7 +505,8 @@ export function useToneGesture(
     <>
       {(listing || choosing) && (
         <div className={choosing ? 'tone-menu tone-picker' : 'tone-menu'} onClick={() => choose(false)}>
-          <div style={{ transform: `translateY(${-index * 40 - 20}px)` }}>
+          {listing && <div className="tone-band" aria-hidden="true" />}
+          <div className="tone-rows" style={{ transform: `translateY(${-index * 40 - 20}px)` }}>
             {tones.map((name, i) => (
               <button key={name} aria-current={index === i} onClick={() => select(i)}>
                 <span>{t(`adjustments.basic.${name}`)}</span>

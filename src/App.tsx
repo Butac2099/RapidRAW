@@ -374,17 +374,19 @@ function App() {
       ? 'compact'
       : 'full';
 
-  const touchPhoto =
-    editingPhoto &&
+  const touchScreen =
     isAndroid &&
     window.matchMedia('(pointer: coarse)').matches &&
     Math.min(viewportSize.width, viewportSize.height) <= 800 &&
     Math.max(viewportSize.width, viewportSize.height) <= 1120;
-  const layoutMode = touchPhoto
-    ? 'compact'
-    : editingPhoto
-      ? photoEditorLayout(viewportSize.width, viewportSize.height)
-      : defaultLayout;
+  const touchPhoto = touchScreen && editingPhoto;
+  const touchLibrary = touchScreen && activeView === 'library';
+  const layoutMode =
+    touchPhoto || touchLibrary
+      ? 'compact'
+      : editingPhoto
+        ? photoEditorLayout(viewportSize.width, viewportSize.height)
+        : defaultLayout;
   const useCompactPanels = layoutMode === 'compact';
   const useWidePanels = layoutMode === 'wide';
   const filmstripScale = editingPhoto && useWidePanels ? Math.min(1, Math.max(0.5, viewportSize.height / 1200)) : 1;
@@ -867,7 +869,7 @@ function App() {
         case Panel.Export:
           return (
             <ExportPanel
-              simple={touchPhoto}
+              simple={touchPhoto || touchLibrary}
               exportState={exportState}
               multiSelectedPaths={multiSelectedPaths}
               selectedImage={selectedImage}
@@ -950,6 +952,7 @@ function App() {
     },
     [
       touchPhoto,
+      touchLibrary,
       isResizing,
       handleFolderTreeContextMenu,
       handleAlbumTreeContextMenu,
@@ -1255,6 +1258,7 @@ function App() {
                   )}
                 >
                   <LibraryView
+                    touchLibrary={touchLibrary}
                     sortedImageList={sortedImageList}
                     unfilteredCount={unfilteredCount}
                     groupBadgeInfo={groupBadgeInfo}

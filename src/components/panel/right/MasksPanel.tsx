@@ -1,3 +1,4 @@
+import { useTouchWorkspace, TouchTabs } from '../../views/TouchWorkspace';
 import { type ChangeEvent, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { v4 as uuidv4 } from 'uuid';
@@ -403,6 +404,8 @@ export default function MasksPanel() {
   });
   const [copiedSectionAdjustments, setCopiedSectionAdjustments] = useState<any | null>(null);
   const [isSettingsSectionOpen, setSettingsSectionOpen] = useState(true);
+  const mobile = useTouchWorkspace();
+  const [tab, setTab] = useState(0);
   const [isSettingsPanelEverOpened, setIsSettingsPanelEverOpened] = useState(false);
   const hasPerformedInitialSelection = useRef(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
@@ -1010,6 +1013,21 @@ export default function MasksPanel() {
     ]);
   };
 
+  const groups = [
+    { title: t('editor.masks.basicTitle'), items: basicMaskTypes },
+    { title: t('editor.masks.rangeTitle'), items: rangeMaskTypes },
+    { title: t('editor.masks.aiTitle'), items: aiMaskTypes },
+  ].filter((g) => g.items.length);
+  const titles = groups.map((g) => g.title);
+  if (adjustments.masks?.length) titles.push(t('editor.masks.masksTitle'));
+  if (activeContainer)
+    titles.push(t('editor.masks.settings.maskPropertiesTitle'), t('editor.masks.maskAdjustmentsTitle'));
+  const brushPage = groups.length + 3;
+  const hasBrush =
+    activeSubMaskData && SUB_MASK_CONFIG[activeSubMaskData.type as Mask]?.showBrushTools && brushSettings;
+  if (hasBrush) titles.push(t('editor.masks.brush.brush'));
+  const page = mobile ? Math.min(tab, titles.length - 1) : 0;
+  const properties = page === groups.length + 1;
   return (
     <DndContext
       id="masks-panel-dnd"
@@ -1019,7 +1037,24 @@ export default function MasksPanel() {
       collisionDetection={pointerWithin}
     >
       <div className="flex flex-col h-full select-none overflow-hidden" onContextMenu={handlePanelContextMenu}>
-        <PanelHeader title={t('editor.masks.maskingTitle')}>
+        <PanelHeader
+          title={
+            mobile ? (
+              <div className="min-w-0 grow">
+                <TouchTabs
+                  labels={titles}
+                  active={page}
+                  onSelect={(i) => {
+                    setTab(i);
+                    if (i === groups.length + 1) setSettingsSectionOpen(true);
+                  }}
+                />
+              </div>
+            ) : (
+              t('editor.masks.maskingTitle')
+            )
+          }
+        >
           <button
             className={clsx(
               'p-2 rounded-full transition-colors',
@@ -1029,6 +1064,7 @@ export default function MasksPanel() {
                   ? 'bg-surface hover:bg-card-active'
                   : 'hover:bg-surface',
             )}
+            aria-label={t('editor.masks.toggleAnalyticsTooltip')}
             onClick={onToggleWaveform}
             disabled={isAdjustmentsPanelVisible}
             data-tooltip={
@@ -1042,6 +1078,7 @@ export default function MasksPanel() {
           </button>
           <button
             className="p-2 rounded-full hover:bg-surface transition-colors"
+            aria-label={t('editor.masks.resetMaskingTooltip')}
             onClick={handleResetAllMasks}
             data-tooltip={t('editor.masks.resetMaskingTooltip')}
           >
@@ -1070,11 +1107,44 @@ export default function MasksPanel() {
           )}
         </AnimatePresence>
 
-        <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col min-h-0 p-3">
+        <div key={page} className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col min-h-0 p-3">
           {selectedImage ? (
             <>
               <AnimatePresence mode="wait">
-                {!adjustments.masks || adjustments.masks.length === 0 ? (
+                {mobile && page === brushPage && hasBrush ? (
+                  <div className="touch-brush" key="brush">
+                    <div aria-hidden="true">
+                      <span
+                        style={{
+                          width: Math.max(3, brushSettings.size * 0.36),
+                          background: `radial-gradient(closest-side,#81e1c0 ${100 - brushSettings.feather}%,transparent 100%)`,
+                        }}
+                      />
+                    </div>
+                    <BrushTools
+                      settings={brushSettings}
+                      onSettingsChange={setBrushSettings}
+                      onDragStateChange={onDragStateChange}
+                    />
+                  </div>
+                ) : mobile && groups[page] ? (
+                  <div key={page} className="touch-mask-grid">
+                    {groups[page].items.map((m) => (
+                      <button
+                        disabled={m.disabled}
+                        key={m.type}
+                        onClick={() => {
+                          handleGridClick(m.type, true);
+                          setTab(m.type === Mask.Brush ? brushPage : groups.length + 1);
+                          setSettingsSectionOpen(true);
+                        }}
+                      >
+                        <m.icon size={22} />
+                        {getMaskTypeName(m)}
+                      </button>
+                    ))}
+                  </div>
+                ) : mobile && page > groups.length ? null : !adjustments.masks || adjustments.masks.length === 0 ? (
                   <motion.div
                     key="empty-masks-grid"
                     initial={{ opacity: 0 }}
@@ -1214,14 +1284,14 @@ export default function MasksPanel() {
               <div className="h-4 shrink-0 w-full" onClick={handleDeselect} />
 
               <AnimatePresence>
-                {isSettingsPanelEverOpened && (
+                {(mobile ? page > groups.length && page !== brushPage : isSettingsPanelEverOpened) && (
                   <motion.div
                     layout
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2, ease: 'easeOut' }}
-                    className="grow shrink-0"
+                    className={mobile ? (properties ? 'touch-properties' : 'touch-corrections') : 'grow shrink-0'}
                   >
                     <Text variant={TextVariants.heading} className="mb-2">
                       {t('editor.masks.maskAdjustmentsTitle')}
@@ -2037,6 +2107,7 @@ function SettingsPanel({
     updateSubMask(activeSubMask.id, { parameters: newParams });
   };
 
+  const touchSettings = useTouchWorkspace();
   const subMaskConfig = activeSubMask ? SUB_MASK_CONFIG[activeSubMask.type as Mask] || {} : {};
   const isAiMask =
     activeSubMask &&
@@ -2192,7 +2263,7 @@ function SettingsPanel({
 
   return (
     <div
-      className={`space-y-2 transition-opacity duration-300 ${!isActive ? 'opacity-50 pointer-events-none' : ''}`}
+      className={`mask-controls space-y-2 transition-opacity duration-300 ${!isActive ? 'opacity-50 pointer-events-none' : ''}`}
       onClick={(e) => e.stopPropagation()}
     >
       <MaskTrackingControls container={container} updateContainer={updateContainer} />
@@ -2392,7 +2463,7 @@ function SettingsPanel({
                 />
               ))}
 
-              {subMaskConfig.showBrushTools && brushSettings && (
+              {!touchSettings && subMaskConfig.showBrushTools && brushSettings && (
                 <BrushTools
                   settings={brushSettings}
                   onSettingsChange={setBrushSettings}

@@ -205,10 +205,10 @@
 .touch-studio .touch-inspector {
   height: clamp(248px, 43dvh, 480px);
 }
-.touch-studio .touch-inspector[data-tool='export']:has(.touch-export[aria-expanded='false']) {
+.touch-studio .touch-inspector[data-tool='export']:has(.touch-export) {
   height: auto;
 }
-.touch-studio .touch-inspector[data-tool='export']:has(.touch-export[aria-expanded='false']) .touch-content {
+.touch-studio .touch-inspector[data-tool='export']:has(.touch-export) .touch-content {
   flex: auto;
 }
 .touch-section .curve-toolbar {
@@ -283,7 +283,7 @@
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
-.tone-menu > div {
+.tone-menu .tone-rows {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -302,7 +302,6 @@
   color: #e3e8e9;
 }
 .tone-menu [aria-current='true'] {
-  background: #81e1c0;
   color: #0b2822;
 }
 .tone-scale {
@@ -383,7 +382,7 @@
   .touch-tuning .touch-actions button:last-child {
     order: 1;
   }
-  .touch-studio .touch-inspector[data-tool='export']:has(.touch-export[aria-expanded='false']) {
+  .touch-studio .touch-inspector[data-tool='export']:has(.touch-export) {
     height: 100%;
   }
 }
@@ -421,7 +420,7 @@
     place-items: center;
     overflow: auto;
   }
-  .tone-picker > div {
+  .tone-picker .tone-rows {
     position: static;
     translate: none;
     transform: none !important;
@@ -429,4 +428,249 @@
 }
 .touch-section .curve-toolbar button {
   flex-shrink: 0;
+}
+.touch-library,
+.touch-studio {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.touch-library [data-library-grid] > header {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.touch-library [data-library-grid] > header > div:last-child {
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+}
+.touch-library [data-library-grid] > header > div:last-child > div {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.library-import {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: #81e1c0;
+}
+.tone-menu:not(.tone-picker) {
+  overflow: clip;
+  pointer-events: none;
+}
+.tone-menu:not(.tone-picker) .tone-rows {
+  background: transparent;
+}
+.tone-menu:not(.tone-picker) button[aria-current='false'] {
+  background: #13191bed;
+}
+.tone-band {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(94%, 400px);
+  margin-top: -20px;
+  height: 40px;
+  transform: translateX(-50%);
+  background: #81e1c0;
+}
+.tone-picker button[aria-current='true'] {
+  background: #81e1c0;
+}
+.tool-tabs {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  flex: 0 0 auto;
+  max-width: 100%;
+  background: #191c1e;
+  scrollbar-width: thin;
+}
+.flex > .tool-tabs:has(+ button) {
+  flex: 1;
+}
+.tool-tabs button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 0 12px;
+  min-height: 44px;
+  font-size: 14px;
+  color: #b8c3c1;
+  border-bottom: 2px solid transparent;
+}
+.tool-tabs button[aria-pressed='true'] {
+  color: #81e1c0;
+  border-color: currentColor;
+}
+.touch-section .tool-tabs {
+  position: sticky;
+  top: -10px;
+  z-index: 5;
+  order: -1;
+}
+.touch-wheel {
+  width: clamp(116px, calc(100cqh - 211px), 204px);
+  margin: auto;
+}
+.touch-mask-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));
+  gap: 8px;
+}
+.touch-mask-grid button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 75px;
+  background: #202427;
+  font-size: 13px;
+}
+.touch-mask-grid button:disabled {
+  opacity: 0.45;
+}
+.touch-properties .mask-controls > div:last-child,
+.touch-corrections .mask-controls > div:not(:last-child),
+.touch-properties > :first-child,
+.touch-corrections > :first-child {
+  display: none;
+}
+.export-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #080b0ddb;
+  display: grid;
+  place-items: center;
+  z-index: 55;
+  padding: calc(10px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.export-window {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 640px);
+  height: min(100%, 840px);
+  background: #191c1e;
+  color: #f2f5f4;
+  --color-accent: #81e1c0;
+  min-height: 0;
+  border: 1px solid #343a3b;
+}
+.export-window header,
+.touch-export {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.export-window header {
+  justify-content: space-between;
+  border-bottom: 1px solid #343a3b;
+}
+.export-window header button {
+  padding: 0 14px;
+  min-height: 52px;
+  color: #81e1c0;
+}
+.export-window > div {
+  overscroll-behavior: contain;
+}
+.touch-brush {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.touch-brush > div:first-child {
+  display: grid;
+  place-items: center;
+}
+.touch-brush span[style] {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.touch-stage .ReactCrop__drag-handle {
+  width: 44px;
+  height: 44px;
+}
+
+.touch-library [data-library-grid] > header .library-view-options-menu {
+  position: fixed;
+  top: 4rem;
+  left: 1rem;
+  right: 1rem;
+  width: auto;
+  max-height: calc(100dvh - 6rem);
+  overflow: auto;
+}
+.touch-library [data-library-grid] > header .relative:has(input) {
+  max-width: 100%;
+}
+.touch-section .tool-tabs ~ * .tool-tabs {
+  top: 34px;
+  z-index: 4;
+}
+.touch-content .box-content:has(.tool-tabs) button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.touch-content .box-content:has(.tool-tabs) {
+  padding: 6px;
+  height: 44px;
+}
+.touch-content .box-content:has(.tool-tabs) .tool-tabs button {
+  min-width: max-content;
+}
+@media (max-width: 900px) {
+  .touch-library .library-view-options-content {
+    flex-direction: column;
+  }
+  .touch-library .library-view-options-content > .library-view-options-section {
+    width: 100%;
+    border-right: 0;
+  }
+}
+body:has(.touch-library) .library-search-fields {
+  right: clamp(12px, calc(100vw - 340px), 36vw) !important;
+  max-width: calc(100vw - 24px);
+}
+body:has(.touch-library) .library-search-fields [role='listbox'] {
+  max-width: 100%;
+  max-height: min(40dvh, 320px);
+}
+.touch-library [data-library-grid] > header .relative:has(input:focus) {
+  max-width: calc(100% - 50px);
+}
+@media (max-width: 620px) {
+  .touch-library [data-library-grid] > header > div:last-child:has(input) {
+    width: 100%;
+  }
+  .touch-library [data-library-grid] > header > div:last-child:has(input) > div:first-child {
+    position: absolute;
+    right: 12px;
+    top: 4px;
+  }
+  .touch-library [data-library-grid] > header:has(input) {
+    position: relative;
+    padding-top: 16px;
+  }
+  .touch-library [data-library-grid] > header:has(input) > div:first-child {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    max-width: calc(100% - 170px);
+  }
+}
+:is(.export-window, .touch-library) :is(button, input):focus-visible {
+  outline: 2px solid #81e1c0;
+  outline-offset: -2px;
+}
+.tool-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+@media (orientation: portrait) and (max-height: 800px) {
+  .touch-studio .touch-inspector:has(.touch-wheel) {
+    height: min(52dvh, 364px);
+  }
 }

@@ -1,4 +1,4 @@
-import { useSectionTools } from '../views/TouchWorkspace';
+import { useSectionTools, useTouchSection, TouchTabs } from '../views/TouchWorkspace';
 import { useState, useMemo, memo, CSSProperties, ReactNode } from 'react';
 import { Pipette, Sliders } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -235,97 +235,126 @@ const ColorGradingPanel = ({ adjustments, setAdjustments, onDragStateChange }: C
     [],
   );
 
+  const mobile = useTouchSection() === 'color';
+  const [zone, setZone] = useState(0);
+  const zones = [ColorGrading.Shadows, ColorGrading.Midtones, ColorGrading.Highlights, ColorGrading.Global] as const;
+  const selected = zones[zone];
+  const labels = [
+    t('adjustments.color.grading.shadows'),
+    t('adjustments.color.grading.midtones'),
+    t('adjustments.color.grading.highlights'),
+    t('adjustments.color.grading.global'),
+  ];
   return (
     <div>
-      <div className="flex items-center justify-start gap-2 mb-4 mt-2 px-1">
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as '3way' | 'global')}
-              className={tabPillClassName(isActive)}
-            >
-              {tab.icon}
-            </button>
-          );
-        })}
-      </div>
+      {mobile ? (
+        <>
+          <TouchTabs labels={labels} active={zone} onSelect={setZone} />
+          <div className="touch-wheel">
+            <ColorWheel
+              key={selected}
+              defaultValue={INITIAL_ADJUSTMENTS.colorGrading[selected]}
+              label={labels[zone]}
+              liveKey={`colorGrading.${selected}`}
+              onChange={(val: HueSatLum) => handleChange(selected, val)}
+              value={colorGrading[selected]}
+              onDragStateChange={onDragStateChange}
+              isExpanded={isExpanded}
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center justify-start gap-2 mb-4 mt-2 px-1">
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as '3way' | 'global')}
+                  className={tabPillClassName(isActive)}
+                >
+                  {tab.icon}
+                </button>
+              );
+            })}
+          </div>
 
-      <div className="relative w-full mb-4">
-        <AnimatePresence mode="wait">
-          {activeTab === '3way' ? (
-            <motion.div
-              key="3way"
-              initial={{ opacity: 0, x: -15 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -15 }}
-              transition={{ duration: 0.2 }}
-              className="w-full"
-            >
-              <div className="flex justify-center mb-4">
-                <div className="w-[calc(50%-0.5rem)]">
-                  <ColorWheel
-                    defaultValue={INITIAL_ADJUSTMENTS.colorGrading.midtones}
-                    label={t('adjustments.color.grading.midtones')}
-                    liveKey="colorGrading.midtones"
-                    onChange={(val: HueSatLum) => handleChange(ColorGrading.Midtones, val)}
-                    value={colorGrading.midtones}
-                    onDragStateChange={onDragStateChange}
-                    isExpanded={isExpanded}
-                  />
-                </div>
-              </div>
-              <div className="flex justify-between mb-2 gap-4">
-                <div className="w-full flex-1 min-w-0">
-                  <ColorWheel
-                    defaultValue={INITIAL_ADJUSTMENTS.colorGrading.shadows}
-                    label={t('adjustments.color.grading.shadows')}
-                    liveKey="colorGrading.shadows"
-                    onChange={(val: HueSatLum) => handleChange(ColorGrading.Shadows, val)}
-                    value={colorGrading.shadows}
-                    onDragStateChange={onDragStateChange}
-                    isExpanded={isExpanded}
-                  />
-                </div>
-                <div className="w-full flex-1 min-w-0">
-                  <ColorWheel
-                    defaultValue={INITIAL_ADJUSTMENTS.colorGrading.highlights}
-                    label={t('adjustments.color.grading.highlights')}
-                    liveKey="colorGrading.highlights"
-                    onChange={(val: HueSatLum) => handleChange(ColorGrading.Highlights, val)}
-                    value={colorGrading.highlights}
-                    onDragStateChange={onDragStateChange}
-                    isExpanded={isExpanded}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="global"
-              initial={{ opacity: 0, x: 15 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 15 }}
-              transition={{ duration: 0.2 }}
-              className="w-full flex justify-center pb-2"
-            >
-              <div className="w-full max-w-70">
-                <ColorWheel
-                  defaultValue={INITIAL_ADJUSTMENTS.colorGrading.global}
-                  label={t('adjustments.color.grading.global')}
-                  liveKey="colorGrading.global"
-                  onChange={(val: HueSatLum) => handleChange(ColorGrading.Global, val)}
-                  value={colorGrading.global || INITIAL_ADJUSTMENTS.colorGrading.global}
-                  onDragStateChange={onDragStateChange}
-                  isExpanded={isExpanded}
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
+          <div className="relative w-full mb-4">
+            <AnimatePresence mode="wait">
+              {activeTab === '3way' ? (
+                <motion.div
+                  key="3way"
+                  initial={{ opacity: 0, x: -15 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -15 }}
+                  transition={{ duration: 0.2 }}
+                  className="w-full"
+                >
+                  <div className="flex justify-center mb-4">
+                    <div className="w-[calc(50%-0.5rem)]">
+                      <ColorWheel
+                        defaultValue={INITIAL_ADJUSTMENTS.colorGrading.midtones}
+                        label={t('adjustments.color.grading.midtones')}
+                        liveKey="colorGrading.midtones"
+                        onChange={(val: HueSatLum) => handleChange(ColorGrading.Midtones, val)}
+                        value={colorGrading.midtones}
+                        onDragStateChange={onDragStateChange}
+                        isExpanded={isExpanded}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-between mb-2 gap-4">
+                    <div className="w-full flex-1 min-w-0">
+                      <ColorWheel
+                        defaultValue={INITIAL_ADJUSTMENTS.colorGrading.shadows}
+                        label={t('adjustments.color.grading.shadows')}
+                        liveKey="colorGrading.shadows"
+                        onChange={(val: HueSatLum) => handleChange(ColorGrading.Shadows, val)}
+                        value={colorGrading.shadows}
+                        onDragStateChange={onDragStateChange}
+                        isExpanded={isExpanded}
+                      />
+                    </div>
+                    <div className="w-full flex-1 min-w-0">
+                      <ColorWheel
+                        defaultValue={INITIAL_ADJUSTMENTS.colorGrading.highlights}
+                        label={t('adjustments.color.grading.highlights')}
+                        liveKey="colorGrading.highlights"
+                        onChange={(val: HueSatLum) => handleChange(ColorGrading.Highlights, val)}
+                        value={colorGrading.highlights}
+                        onDragStateChange={onDragStateChange}
+                        isExpanded={isExpanded}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="global"
+                  initial={{ opacity: 0, x: 15 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 15 }}
+                  transition={{ duration: 0.2 }}
+                  className="w-full flex justify-center pb-2"
+                >
+                  <div className="w-full max-w-70">
+                    <ColorWheel
+                      defaultValue={INITIAL_ADJUSTMENTS.colorGrading.global}
+                      label={t('adjustments.color.grading.global')}
+                      liveKey="colorGrading.global"
+                      onChange={(val: HueSatLum) => handleChange(ColorGrading.Global, val)}
+                      value={colorGrading.global || INITIAL_ADJUSTMENTS.colorGrading.global}
+                      onDragStateChange={onDragStateChange}
+                      isExpanded={isExpanded}
+                    />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </>
+      )}
       <div>
         <Slider
           fillOrigin="min"
@@ -742,6 +771,8 @@ function ColorPanel({
   const { t } = useTranslation();
   const handleSettingsChange = useSettingsStore((state) => state.handleSettingsChange);
   const [activeColor, setActiveColor] = useState('reds');
+  const mobile = useTouchSection() === 'color' && !isForMask;
+  const [page, setPage] = useState(0);
   const hiddenTools = useSectionTools('color', getHiddenAdjustmentTools(appSettings?.adjustmentLayout));
   const toolOrder = getAdjustmentToolOrder('color', appSettings?.adjustmentLayout?.toolOrder);
 
@@ -902,8 +933,18 @@ function ColorPanel({
     />
   );
 
+  const pages = [
+    ['colorPresence', t('adjustments.color.presence')],
+    ['hue', t('adjustments.color.hue')],
+    ['colorGrading', t('adjustments.color.colorGrading')],
+    ['colorMixer', t('adjustments.color.colorMixer')],
+    ['colorCalibration', t('adjustments.color.calibration.title')],
+  ].filter(([id]) => !isMonochrome || !['hue', 'colorCalibration'].includes(id));
+  const current = page < pages.length ? page : 0;
+  if (mobile) hiddenTools.push(...pages.filter((_, i) => i !== current).map(([id]) => id));
   return (
     <div className="flex flex-col gap-4">
+      {mobile && <TouchTabs labels={pages.map((a) => a[1])} active={current} onSelect={setPage} />}
       {!hiddenTools.includes('whiteBalance') && (
         <AdjustmentSubSection
           actions={
